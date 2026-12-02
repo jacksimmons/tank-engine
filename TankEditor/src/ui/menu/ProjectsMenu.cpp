@@ -1,8 +1,7 @@
 #include <nfd.h>
 #include <imgui.h>
 #include <ui/FileDialog.h>
-#include <components/Scene.h>
-#include <Serialisation.h>
+#include <scene/Scene.h>
 #include <Log.h>
 #include <fs/Dir.h>
 #include "ProjectsMenu.h"
@@ -10,12 +9,6 @@
 
 namespace Tank::Editor
 {
-    ProjectsMenu::ProjectsMenu(std::function<void(fs::path)> loadProject)
-    : UINode("ProjectsMenu"), m_loadProject(loadProject)
-    {
-    }
-
-
     void ProjectsMenu::drawUI()
     {
         if (ImGui::Button("New Project"))

@@ -4,10 +4,11 @@
 
 namespace Tank::Editor
 {
-	class Console_ final : public _Window
+	class Console_ final : public Window
 	{
 		friend class EditorApp;
 		friend class ProjectMenuBar_;
+		friend class EditorScene;
 	private:
 		struct ConsoleCommand
 		{
@@ -18,7 +19,7 @@ namespace Tank::Editor
 		std::vector<std::function<void()>> m_lines;
 		std::vector<ConsoleCommand> m_commands;
 
-		Console_(const std::string &name = "Console");
+		Console_(entt::entity handle, Scene *scene);
 	public:
 		virtual void drawPanel() override;
 

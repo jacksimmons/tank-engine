@@ -1,20 +1,15 @@
 #include <typeinfo>
 #include <imgui.h>
-#include "Log.h"
-#include "Colours.h"
 #include <events/EventManager.h>
 #include <events/EditorEventID.h>
-#include "components/Camera.h"
-#include "components/Light.h"
-#include "components/Scene.h"
-#include "components/CubeMap.h"
-#include "components/Model.h"
-#include "components/Sprite.h"
-#include "nodes/ui/Text.h"
-#include "ui/Console.h"
-#include "ui/Hierarchy.h"
-#include "nodes/physics/Collider.h"
-#include "shapes/CollisionSphere.h"
+#include <components/Components.h>
+#include <components/Collider.h>
+#include <scene/Scene.h>
+#include <shapes/CollisionSphere.h>
+#include <Log.h>
+#include <Colours.h>
+#include "Console.h"
+#include "Hierarchy.h"
 
 
 namespace Tank::Editor
@@ -26,28 +21,35 @@ namespace Tank::Editor
 	};
 
 
-	Hierarchy_::Hierarchy_(const std::string &name)
-		: _Window(name, WINDOW_OPTS)
+	/// The root entity of the active scene, or null if there is no active scene.
+	static GameEntity *activeSceneRoot()
 	{
-		m_showEditorHierarchy = false;
-		m_currentRoot = Tank::Scene::getActiveScene();
+		return Scene::s_activeScene ? Scene::s_activeScene->root() : nullptr;
 	}
 
 
-	void Hierarchy_::drawPanel()
+	Hierarchy::Hierarchy(entt::entity handle, Scene *scene)
+		: Window(handle, scene, WINDOW_OPTS)
+	{
+		m_showEditorHierarchy = false;
+		m_currentRoot = activeSceneRoot();
+	}
+
+
+	void Hierarchy::drawPanel()
 	{
 		if (m_showEditorHierarchy)
 		{
 			while (true)
 			{
-				Node *parent = m_currentRoot->getParent();
+				GameEntity *parent = m_currentRoot->transform().getParent();
 				if (parent) m_currentRoot = parent;
 				else break;
 			}
 		}
 		else
 		{
-			m_currentRoot = Tank::Scene::getActiveScene();
+			m_currentRoot = activeSceneRoot();
 		}
 
 		int count = 0;
@@ -59,12 +61,12 @@ namespace Tank::Editor
 	/// Generates buttons for all children of the current node, at a given
 	/// indentation depth (based on the generation depth).
 	/// </summary>
-	void Hierarchy_::drawTreeNode(Node *node, int *count)
+	void Hierarchy::drawTreeNode(GameEntity *node, int *count)
 	{
 		// Base case.
 		if (!node) return;
 
-		size_t childCount = node->getChildCount();
+		size_t childCount = node->transform().getChildCount();
 
 		// Determine if leaf node.
 		ImGuiTreeNodeFlags flags = 0;
@@ -101,9 +103,9 @@ namespace Tank::Editor
 		if (nodeExpanded)
 		{
 			// Nodes can be deleted during iteration, so cannot use for-each or iterator syntax.
-			for (int i = 0; i < node->getChildCount(); i++)
+			for (int i = 0; i < (int)node->transform().getChildCount(); i++)
 			{
-				drawTreeNode(node->getChild(i), &(++(*count)));
+				drawTreeNode(node->transform().getChild(i), &(++(*count)));
 			}
 		}
 
@@ -116,7 +118,7 @@ namespace Tank::Editor
 	}
 
 
-	void Hierarchy_::drawSiblingSeparator(Node *node)
+	void Hierarchy::drawSiblingSeparator(GameEntity *node)
 	{
 		ImGui::InvisibleButton("##HIERARCHY_SEPARATOR", ImVec2(100, 5));
 		if (ImGui::BeginDragDropTarget())
@@ -126,23 +128,23 @@ namespace Tank::Editor
 			// If the node is hovering over this button, move it after `node`.
 			if (const ImGuiPayload *p = ImGui::AcceptDragDropPayload("HIERARCHY_NODE"))
 			{
-				Node *incoming = *(Node **)p->Data;
-				size_t nodeIndex = node->getSiblingIndex();
-				Node *parent = node->getParent();
+				GameEntity *incoming = *(GameEntity **)p->Data;
+				size_t nodeIndex = (size_t)node->transform().getSiblingIndex();
+				GameEntity *parent = node->transform().getParent();
 
-				TE_INFO(std::format("Hierarchy: {} moves to sibling index {}, and parent is now", incoming->name(), nodeIndex, parent->name()));
+				TE_INFO(std::format("Hierarchy: {} moves to sibling index {}, under {}", incoming->name(), nodeIndex, parent->name()));
 				// Try and update the parent. If parent has not changed, setParent will return false.
 				// If setParent returns false, we just need to set the sibling index as parent should already be `parent`.
-				if (!incoming->setParent(parent, nodeIndex))
+				if (!incoming->transform().setParent(parent, nodeIndex))
 				{
-					size_t incomingIndex = incoming->getSiblingIndex();
+					size_t incomingIndex = (size_t)incoming->transform().getSiblingIndex();
 
 					// If we are increasing `incoming`'s index, we need to subtract 1 from the index supplied.
 					// Moving `incomingIndex` to `nodeIndex` would put it *ahead* of `node` (only in this case).
 					if (incomingIndex < nodeIndex)
-						incoming->setSiblingIndex(nodeIndex - 1);
+						incoming->transform().setSiblingIndex(nodeIndex - 1);
 					else
-						incoming->setSiblingIndex(nodeIndex);
+						incoming->transform().setSiblingIndex(nodeIndex);
 				}
 				unstable = true;
 			}
@@ -153,14 +155,14 @@ namespace Tank::Editor
 	}
 
 
-	void Hierarchy_::handleDragDrop(Node *node)
+	void Hierarchy::handleDragDrop(GameEntity *node)
 	{
 		// Setup the Node payload created when dragging `node`.
 		if (ImGui::BeginDragDropSource())
 		{
 			TE_INFO(std::format("{} source", node->name()).c_str());
 
-			ImGui::SetDragDropPayload("HIERARCHY_NODE", &node, sizeof(Node *));
+			ImGui::SetDragDropPayload("HIERARCHY_NODE", &node, sizeof(GameEntity *));
 			ImGui::EndDragDropSource();
 		}
 
@@ -170,37 +172,36 @@ namespace Tank::Editor
 			// If the node was dropped onto `node`.
 			if (const ImGuiPayload *p = ImGui::AcceptDragDropPayload("HIERARCHY_NODE"))
 			{
-				Node *incoming = *(Node **)p->Data;
+				GameEntity *incoming = *(GameEntity **)p->Data;
 				TE_INFO(std::format("Hierarchy: {} adopts {}", node->name(), incoming->name()));
 				// Try and update the parent. If parent has not changed, setParent will return false.
 				// If setParent returns false, `incoming` is already a child of `node`.
-				// In that case, just move `incoming` to the end of `node`'s m_children.
-				TE_INFO(std::format("{}", node->getChildCount()));
-				if (!incoming->setParent(node)) incoming->setSiblingIndex(node->getChildCount() - 1);
+				// In that case, just move `incoming` to the end of `node`'s children.
+				if (!incoming->transform().setParent(node)) incoming->transform().setSiblingIndex(node->transform().getChildCount() - 1);
 			}
 			ImGui::EndDragDropTarget();
 		}
 	}
 
 
-	bool Hierarchy_::drawNodeContextMenu(Node *node)
+	bool Hierarchy::drawNodeContextMenu(GameEntity *node)
 	{
 		bool nodeSurvives = true;
 
 		// If item (node) is hovered and right-clicked...
 		if (ImGui::BeginPopupContextItem())
 		{
-			Scene *activeScene = Scene::getActiveScene();
+			Scene *activeScene = Scene::s_activeScene;
 			bool isEditorControlled = node->isEditorControlled();
 
 			// If the node is not the root, not the current scene, and not an editor node, allow deletion
-			bool deletionAllowed = node != m_currentRoot && node != activeScene && !isEditorControlled;
+			bool deletionAllowed = node != m_currentRoot && node != activeSceneRoot() && !isEditorControlled;
 			if (deletionAllowed && ImGui::MenuItem("Delete Node"))
 			{
 				activeScene->onNodeDeleted(node);
 
 				// Handle graceful degradation before node removal.
-				EventManager::invokeEvent("Hierarchy.NodeDeleted", node);
+				EventManager::invokeEvent(TANK_EVENT_HIERARCHY_NODE_DELETED, node);
 
 				// Detach child from its parent.
 				node->destroy();
@@ -218,44 +219,43 @@ namespace Tank::Editor
 			bool addChildAllowed = !isEditorControlled;
 			if (addChildAllowed && ImGui::BeginMenu("Add Child Node"))
 			{
-				if (ImGui::MenuItem("Node")) addNewNode(node, new Node());
-				if (ImGui::MenuItem("Text")) addNewNode(node, new Text());
-				if (ImGui::MenuItem("Sprite (2D)")) addNewNode(node, new Sprite());
-				if (ImGui::MenuItem("Model (3D)")) addNewNode(node, new Model());
-				if (ImGui::MenuItem("Skybox (CubeMap)")) addNewNode(node, new CubeMap());
+				// Each item creates an entity, then attaches the component(s) for that kind of node.
+				if (ImGui::MenuItem("Node")) addNewEntity(node, "Node");
+				if (ImGui::MenuItem("Sprite (2D)")) addNewEntity(node, "Sprite")->addComponent<SpriteComponent>();
+				if (ImGui::MenuItem("Model (3D)")) addNewEntity(node, "Model")->addComponent<ModelComponent>();
+				if (ImGui::MenuItem("Skybox (CubeMap)")) addNewEntity(node, "Skybox")->addComponent<CubeMapComponent>();
 				if (ImGui::MenuItem("Point Light"))
 				{
-					PointLight *pl = new PointLight();
-					auto gizmo = std::make_unique<Sprite>("Gizmo", Res("textures/gizmo/dir_light.png", true));
-					pl->addChild(std::move(gizmo));
-					addNewNode(node, pl);
+					GameEntity *light = addNewEntity(node, "Point Light");
+					light->addComponent<PointLightComponent>();
+					addNewEntity(light, "Gizmo")->addComponent<SpriteComponent>(Res("textures/gizmo/dir_light.png", true));
 				}
 				if (ImGui::MenuItem("Directional Light"))
 				{
-					DirLight *dl = new DirLight();
-					auto gizmo = std::make_unique<Sprite>("Gizmo", Res("textures/gizmo/dir_light.png", true));
-					dl->addChild(std::move(gizmo));
-					addNewNode(node, dl);
+					GameEntity *light = addNewEntity(node, "Directional Light");
+					light->addComponent<DirectionalLightComponent>();
+					addNewEntity(light, "Gizmo")->addComponent<SpriteComponent>(Res("textures/gizmo/dir_light.png", true));
 				}
 				if (ImGui::MenuItem("Camera"))
 				{
-					SceneCameracam = new Camera();
-					auto gizmo = std::make_unique<Sprite>("Gizmo", Res("textures/gizmo/camera.png", true));
-					cam->addChild(std::move(gizmo));
-					addNewNode(node, cam);
+					GameEntity *camera = addNewEntity(node, "Camera");
+					camera->addComponent<CameraComponent>();
+					addNewEntity(camera, "Gizmo")->addComponent<SpriteComponent>(Res("textures/gizmo/camera.png", true));
 				}
 				if (ImGui::BeginMenu("Collider"))
 				{
-					if (ImGui::MenuItem("Sphere")) addNewNode(node, new Collider(
-						"Collider: Sphere",
-						std::make_unique<CollisionSphere>(node->getTransform(), 3, false)
-					));
+					if (ImGui::MenuItem("Sphere"))
+					{
+						addNewEntity(node, "Collider: Sphere")->addComponent<ColliderComponent>(
+							std::make_unique<CollisionSphere>(node->transform(), 3, false)
+						);
+					}
 					ImGui::EndMenu();
 				}
 
 				ImGui::EndMenu();
 			}
-			
+
 			ImGui::EndPopup();
 		}
 
@@ -263,8 +263,13 @@ namespace Tank::Editor
 	}
 
 
-	void Hierarchy_::addNewNode(Node *parent, Node *heapAllocatedNode) const
+	GameEntity *Hierarchy::addNewEntity(GameEntity *parent, const std::string &name) const
 	{
-		parent->addChild(std::unique_ptr<Node>(heapAllocatedNode));
+		auto child = Scene::s_activeScene->createEntity();
+		GameEntity *raw = child.get();
+		// Add to the parent before naming, so duplicate-name handling can see siblings.
+		parent->transform().addChild(std::move(child));
+		raw->setName(name);
+		return raw;
 	}
 }

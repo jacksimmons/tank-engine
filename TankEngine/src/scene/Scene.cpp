@@ -44,13 +44,17 @@ namespace Tank
 	{
 		auto entity = std::make_unique<GameEntity>(m_registry.create(), this);
 
-		// ALL entities have these components.
-		entity->addComponent<NameComponent>();
-		entity->addComponent<TransformComponent>(entity.get());
+		attachBaseComponents(*entity);
 
 		return entity;
 	}
 
+
+	void Scene::attachBaseComponents(GameEntity &entity, const std::string &name)
+	{
+		entity.addComponent<NameComponent>(name);
+		entity.addComponent<TransformComponent>(&entity);
+	}
 
 
 	entt::entity Scene::createHandle()

@@ -4,15 +4,17 @@
 
 namespace Tank::Editor
 {
-	_Window::_Window(entt::entity handle, Scene *ecs, WindowOpts opts)
-		: EditorEntity(handle, ecs), m_opts(opts)
+
+
+	Window::Window(entt::entity handle, Scene *scene, WindowOpts opts)
+		: EditorEntity(handle, scene), m_opts(opts)
 	{
 		m_opts.flags |= ImGuiWindowFlags_NoCollapse;
 		m_isEditorControlled = true;
 	}
 
 
-	void _Window::drawUI()
+	void Window::drawUI()
 	{
 		bool open = true;
 		ImGui::Begin(name().c_str(), m_opts.closeable ? &open : nullptr, m_opts.flags);

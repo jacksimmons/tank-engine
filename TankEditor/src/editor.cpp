@@ -6,6 +6,8 @@
 
 #include <Engine.h>
 #include <scene/Entity.h>
+#include <scene/GameEntity.h>
+#include <scene/Scene.h>
 #include <events/EventManager.h>
 #include <events/EditorEventID.h>
 #include <scripting/Script.h>
@@ -15,6 +17,7 @@
 #include "Shader.h"
 #include "Log.h"
 #include "KeyInput.h"
+#include "entity/EditorEntity.h"
 #include "ui/Console.h"
 #include "ui/SceneView.h"
 #include "ui/Hierarchy.h"
@@ -69,62 +72,60 @@ namespace Tank::Editor
 		// Set the ImGui context, over DLL boundary
 		ImGui::SetCurrentContext(getContext());
 
-		m_initUI = std::make_unique<GameEntity>("EditorInit");
+		m_initUI = std::make_unique<EditorScene>();
 		m_projectUI = nullptr;
-		m_sceneRoot = std::make_unique<GameEntity>("EditorScene");
+		m_scene = nullptr;
 		m_project = nullptr;
-	
+
 		// Load Project (via New/Open Project)
-		auto projectsMenu = std::unique_ptr<ProjectsMenu>(
-			new ProjectsMenu(
-				[this](const fs::path &path)
+		auto projectsMenu = m_initUI->createEditorEntity<ProjectsMenu>(
+			"ProjectsMenu",
+			[this](const fs::path &path)
+			{
+				// Try to load the project (exit if this fails)
+				m_project = Project::loadFromDir(path);
+				if (m_project == nullptr) return;
+
+				// Update cwd to project path
+				fs::current_path(path);
+
+				// Load the scene
+				Res scenePath = m_project->getSceneRes();
+				if (Scene *rawScene = Scene::loadScene(scenePath.resolvePath()))
 				{
-					// Try to load the project (exit if this fails)
-					m_project = Project::loadFromDir(path);
-					if (m_project == nullptr) return;
+					m_projectUI = std::make_unique<EditorScene>();
+					auto &ui = m_projectUI->root()->transform();
+					ui.addChild(m_projectUI->createEditorEntity<ProjectMenuBar_>("ProjectMenuBar", *this));
+					ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get()));
+					ui.addChild(m_projectUI->createEditorEntity<Console_>("Console"));
+					ui.addChild(m_projectUI->createEditorEntity<Hierarchy>("Hierarchy"));
+					ui.addChild(m_projectUI->createEditorEntity<Inspector_>("Inspector"));
+					m_projectUI->root()->preupdate();
 
-					// Update cwd to project path
-					fs::current_path(path);
-
-					// Load the scene
-					Res scenePath = m_project->getSceneRes();
-					if (Scene *rawScene = Tank::Serialisation::loadScene(scenePath.resolvePathStr(), *m_factory))
-					{
-						m_projectUI = std::make_unique<GameEntity>("EditorProject");
-						auto &ui = m_projectUI->transform();
-						ui.addChild(std::unique_ptr<ProjectMenuBar_>(new ProjectMenuBar_(*this)));
-						ui.addChild(std::unique_ptr<SceneView_>(new SceneView_("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get())));
-						ui.addChild(std::unique_ptr<Console_>(new Console_("Console")));
-						ui.addChild(std::unique_ptr<Hierarchy_>(new Hierarchy_("Hierarchy")));
-						ui.addChild(std::unique_ptr<Inspector_>(new Inspector_("Inspector")));
-						m_projectUI->preupdate();
-
-						setScene(std::unique_ptr<Scene>(rawScene));
-						m_sceneRoot->preupdate();
-					}
+					setScene(std::unique_ptr<Scene>(rawScene));
 				}
-			)
+			}
 		);
 
-		m_initUI->addChild(std::unique_ptr<GlobalMenuBar_>(new GlobalMenuBar_(*this)));
-		m_initUI->addChild(std::move(projectsMenu));
+		m_initUI->root()->transform().addChild(m_initUI->createEditorEntity<GlobalMenuBar_>("GlobalMenuBar", *this));
+		m_initUI->root()->transform().addChild(std::move(projectsMenu));
 	}
 
 
 	EditorApp::~EditorApp()
 	{
+		if (m_scene) m_scene->shutdown();
+		if (Scene::s_activeScene == m_scene.get()) Scene::s_activeScene = nullptr;
 	}
 
-	
+
 	void EditorApp::setScene(std::unique_ptr<Scene> scene)
 	{
-		assert(m_sceneRoot != nullptr);
-	
-		std::vector<Scene *> existingScenes = m_sceneRoot->getChildrenOfType<Scene>();
-		assert(existingScenes.size() <= 1);
-		if (existingScenes.size() > 0) existingScenes[0]->destroy();
+		// Stop the previous scene (if any) before replacing it.
+		if (m_scene) m_scene->shutdown();
 
-		m_sceneRoot->addChild(std::move(scene));
+		m_scene = std::move(scene);
+		Scene::s_activeScene = m_scene.get();
 	}
 
 
@@ -137,13 +138,24 @@ namespace Tank::Editor
 			m_editorInput->update();
 		}
 
-		// Run update step on root
-		if (m_sceneRoot)
+		// Run entity logic (scripts, adoption of new entities) for the loaded scene.
+		// Rendering is done by the SceneView's framebuffer.
+		if (m_scene)
 		{
-			m_sceneRoot->update();
+			m_scene->root()->update();
+		}
+	}
+
+
+	// The editor UI is drawn with ImGui, which only accepts calls inside a frame.
+	// `uiStep` runs inside that frame, so the UI roots are updated here.
+	void EditorApp::uiStep()
+	{
+		if (m_initUI)
+		{
+			m_initUI->update();
 		}
 
-		// Run update step on project UI
 		if (m_projectUI)
 		{
 			m_projectUI->update();
@@ -151,34 +163,13 @@ namespace Tank::Editor
 	}
 
 
-	// Currently, the Editor handles drawUI
-	void EditorApp::uiStep()
-	{
-		// Run update step on initUI
-		m_initUI->update();
-		// Run ImGui update step on initUI and its children
-		auto initUINodes = m_initUI->getChildrenOfType<UINode>();
-		for (const auto uiNode : initUINodes)
-		{
-			uiNode->drawUI();
-		}
-
-		if (m_projectUI)
-		{
-			auto uiNodes = m_projectUI->getChildrenOfType<UINode>();
-			for (const auto uiNode : uiNodes)
-			{
-				uiNode->drawUI();
-			}
-		}
-	}
-
-
 	void EditorApp::handleKeyInput()
 	{
-		if (m_projectUI)
+		if (!m_projectUI) return;
+
+		if (auto *sceneView = dynamic_cast<SceneView *>(m_projectUI->root()->transform().getChild("SceneView")))
 		{
-			((SceneView_*)m_projectUI->getChild("SceneView"))->handleKeyInput();
+			sceneView->handleKeyInput();
 		}
 	}
 }

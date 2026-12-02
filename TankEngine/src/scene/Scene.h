@@ -24,6 +24,10 @@ namespace Tank
 		std::unique_ptr<GameEntity> m_root;
 
 		void onNodeDeleted(Entity *deleted) noexcept;
+	protected:
+		entt::registry &registry() { return m_registry; }
+		/// @brief Adds the base components required by every entity.
+		void attachBaseComponents(GameEntity &entity, const std::string &name = "Entity");
 	public:
 		static Scene *s_activeScene;
 		CameraComponent *activeCamera;

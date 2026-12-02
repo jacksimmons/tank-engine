@@ -9,7 +9,7 @@ namespace Tank::Editor
 	private:
 		void drawSystem();
 	public:
-		GlobalMenuBar_(EditorApp &editor) : _MenuBar(editor) {}
+		GlobalMenuBar_(entt::entity handle, Scene *scene, EditorApp &editor) : _MenuBar(handle, scene, editor) {}
 
 		void drawMainMenuBar() override;
 	};

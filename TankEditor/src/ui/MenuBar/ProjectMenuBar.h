@@ -1,6 +1,5 @@
 #pragma once
 #include "MenuBar.h"
-#include <nodes/ui/UiNode.h>
 
 
 namespace Tank::Editor
@@ -14,7 +13,7 @@ namespace Tank::Editor
 
 		bool spawnerMenuItem(const std::string &nodeName);
 	public:
-		ProjectMenuBar_(EditorApp &editor) : _MenuBar(editor) {}
+		ProjectMenuBar_(entt::entity handle, Scene *scene, EditorApp &editor) : _MenuBar(handle, scene, editor) {}
 		
 		void drawMainMenuBar() override;
 	};

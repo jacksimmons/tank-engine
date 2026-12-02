@@ -1,20 +1,18 @@
 #include <imgui.h>
+#include <static/Time.h>
 #include <Colours.h>
-#include <fs/File.h>
 #include <Widget.h>
 #include <Shader.h>
-#include <components/interfaces/ShaderContainer.h>
-#include <static/Time.h>
-#include "NodeInspector.h"
+#include <ShaderSource.h>
+#include "Inspector.hpp"
 
 
-namespace Tank
+namespace Tank::Editor
 {
 	/// <summary>
 	/// Draws section for a single shader source (e.g. frag shader).
 	/// </summary>
-	static std::string drawShaderSourceSection(const std::string &sourceName, const ShaderSource &source, bool readFile,
-		std::unordered_map<std::string, std::string> &sourceContents)
+	std::string Inspector::drawShaderSource(const std::string &sourceName, const ShaderSource &source, bool readFile, std::unordered_map<std::string, std::string> &sourceContents)
 	{
 		std::string retPath;
 
@@ -22,9 +20,9 @@ namespace Tank
 		ImGui::TextColored(Colour::TITLE, shaderType.c_str());
 		Widget::textInput(("##Inspector_" + shaderType).c_str(), Res::encode(source.location),
 			[&retPath](const std::string &newPath)
-			{
-				retPath = newPath;
-			}
+		{
+			retPath = newPath;
+		}
 		);
 
 		ImGui::SameLine();
@@ -45,18 +43,10 @@ namespace Tank
 
 		return retPath;
 	}
-}
 
-
-namespace Tank::Editor
-{
-	/// <summary>
-	/// Draws inspector section that is present for all nodes with shaders.
-	/// </summary>
-	template <>
-	void NodeInspector_<IShaderContainer>::draw()
+	void Inspector::drawShader(const Shader &shader, std::function<void(Shader)> onModified)
 	{
-		const ShaderSources &sources = m_node->getShader().getShaderSources();
+		const ShaderSources &sources = shader.getShaderSources();
 		ShaderSources copy = ShaderSources(sources);
 
 		static TimePoint previousTime;
@@ -69,19 +59,19 @@ namespace Tank::Editor
 			previousTime = currentTime;
 		}
 
-		std::string vertLoc = drawShaderSourceSection("Vertex", copy.vertex, readFile, previousContents);
+		std::string vertLoc = Inspector::drawShaderSource("Vertex", copy.vertex, readFile, previousContents);
 		if (!vertLoc.empty())
 		{
 			copy.vertex.location = Res::decode(vertLoc);
 		}
 
-		std::string fragLoc = drawShaderSourceSection("Fragment", copy.fragment, readFile, previousContents);
+		std::string fragLoc = Inspector::drawShaderSource("Fragment", copy.fragment, readFile, previousContents);
 		if (!fragLoc.empty())
 		{
 			copy.fragment.location = Res::decode(fragLoc);
 		}
 
-		std::string geomLoc = drawShaderSourceSection("Geometry", copy.geometry, readFile, previousContents);
+		std::string geomLoc = Inspector::drawShaderSource("Geometry", copy.geometry, readFile, previousContents);
 		if (!geomLoc.empty())
 		{
 			copy.geometry.location = Res::decode(geomLoc);
@@ -89,11 +79,7 @@ namespace Tank::Editor
 
 		if (copy != sources)
 		{
-			auto maybeShader = Shader::createShader(copy);
-			if (maybeShader.has_value())
-			{
-				m_node->setShader(std::move(maybeShader.value()));
-			}
+			onModified(Shader(shader.getID(), copy));
 		}
 	}
 }

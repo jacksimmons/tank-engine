@@ -1,5 +1,5 @@
 #pragma once
-#include <nodes/ui/UiNode.h>
+#include <entity/EditorEntity.h>
 
 
 namespace Tank::Editor
@@ -8,7 +8,7 @@ namespace Tank::Editor
 	/// @brief Abstract class which wraps an ImGui MainMenuBar.
 	/// Multiple of these can exist at once - they just combine
 	/// their renders.
-	class _MenuBar : public UINode
+	class _MenuBar : public EditorEntity
 	{
 	private:
 		void drawFile();
@@ -19,7 +19,7 @@ namespace Tank::Editor
 	protected:
 		EditorApp &m_editor;
 	public:
-		_MenuBar(EditorApp &editor) : UINode("MenuBar"), m_editor(editor)
+		_MenuBar(entt::entity handle, Scene *scene, EditorApp &editor) : EditorEntity(handle, scene), m_editor(editor)
 		{
 			m_isEditorControlled = true;
 		}

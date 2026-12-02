@@ -1,18 +1,11 @@
 #include <Log.h>
-#include "Colours.h"
-#include "NodeInspectors/NodeInspector.h"
-#include "components/Camera.h"
-#include "components/Light.h"
-#include "components/Model.h"
-#include "scene/Entity.h"
-#include "components/Sprite.h"
-#include "components/Audio.h"
-#include "ui/FileDialog.h"
-#include "ui/inspector/Inspector.h"
+#include <Colours.h>
+#include <imgui.h>
 #include <events/EventManager.h>
 #include <events/EditorEventID.h>
-#include <imgui.h>
-#include <components/interfaces/MeshContainer.h>
+#include <scene/Scene.h>
+#include <components/Components.h>
+#include "Inspector.h"
 
 
 namespace Tank::Editor
@@ -24,18 +17,40 @@ namespace Tank::Editor
 	};
 
 
-	Inspector_::Inspector_(const std::string &name)
-		: _Window(name, WINDOW_OPTS)
+	namespace
+	{
+		/// <summary>
+		/// Turns the outline on or off for each mesh container (model or sprite) on the entity.
+		/// </summary>
+		void setOutlineEnabled(GameEntity *entity, bool enabled)
+		{
+			if (entity->hasComponent<ModelComponent>()) entity->getComponent<ModelComponent>().setOutlineEnabled(enabled);
+			if (entity->hasComponent<SpriteComponent>()) entity->getComponent<SpriteComponent>().setOutlineEnabled(enabled);
+		}
+	}
+
+
+	template <class T>
+	void Inspector_::tryAddSection()
+	{
+		if (m_selectedEntity->hasComponent<T>())
+		{
+			m_nodeInspectors.push_back(std::make_unique<NodeInspector_<T>>(&m_selectedEntity->getComponent<T>()));
+		}
+	}
+
+
+	Inspector_::Inspector_(entt::entity handle, Scene *scene)
+		: Window(handle, scene, WINDOW_OPTS)
 	{
 		m_selectedEntity = nullptr;
 
 		/// <summary>
-		/// Handle removing outline shader for the currently selected node, and applying
-		/// outline shader to the new selected node.
-		/// Then update the inspected node variable.
+		/// Handle removing the outline from the currently selected entity, and applying
+		/// it to the new one. Then update the inspected entity, and its sections.
 		/// </summary>
-		auto onNodeSelected = EventManager::getEvent<GameEntity*>(TANK_EVENT_HIERARCHY_NODE_SELECTED);
-		onNodeSelected->registerHandler([this](Node *node)
+		auto onNodeSelected = EventManager::getEvent<GameEntity *>(TANK_EVENT_HIERARCHY_NODE_SELECTED);
+		onNodeSelected->registerHandler([this](GameEntity *node)
 		{
 			// Don't allow editor nodes in the hierarchy to be inspected
 			if (node->isEditorControlled())
@@ -44,49 +59,43 @@ namespace Tank::Editor
 				return;
 			}
 
-			if (m_selectedEntity)
+			// @todo Access violation after New Project (inspector stays open)
+			if (m_selectedEntity) setOutlineEnabled(m_selectedEntity, false);
+			setOutlineEnabled(node, true);
+
+			// Set the inspected entity, before trying to setup its sections
+			m_selectedEntity = node;
+
+			// Set up a section for the entity itself, then one for each component it has.
+			m_nodeInspectors.clear();
+			m_nodeInspectors.push_back(std::make_unique<NodeInspector_<GameEntity>>(node));
+			if (Scene *scene = Scene::s_activeScene)
 			{
-				// Disable outline for current inspected node (if necessary)
-				// @todo Access violation after New Project (inspector stays open)
-				if (IOutlined *inspectedOutline = dynamic_cast<IOutlined*>(m_selectedEntity))
+				if (node == scene->root())
 				{
-					inspectedOutline->setOutlineEnabled(false);
+					m_nodeInspectors.push_back(std::make_unique<NodeInspector_<Scene>>(scene));
 				}
 			}
 
-			// Enable outline for new inspected node (if necessary)
-			if (IOutlined *ioutlined = dynamic_cast<IOutlined*>(node))
-			{
-				ioutlined->setOutlineEnabled(true);
-			}
-
-			// Set the inspected node, before trying to setup node inspectors
-			m_selectedEntity = node;
-
-			// Now setup a node inspector, for each type which has one.
-			m_nodeInspectors.clear(); // Clear beforehand
-			tryAddSection<Node>();
-			tryAddSection<Scene>();
-			tryAddSection<SceneCamera>();
-			tryAddSection<Light>();
-			tryAddSection<Audio>();
-			tryAddSection<Sprite>();
-			tryAddSection<Model>();
-			tryAddSection<IMeshContainer>();
-			tryAddSection<IShaderContainer>();
+			tryAddSection<CameraComponent>();
+			tryAddSection<DirectionalLightComponent>();
+			tryAddSection<PointLightComponent>();
+			tryAddSection<AudioComponent>();
+			tryAddSection<SpriteComponent>();
+			tryAddSection<ModelComponent>();
 		});
 
 		/// <summary>
-		/// Recurse over all descendants of node, and if any match to the inspected
-		/// node, set the inspected node to nullptr (to reflect the deletion).
+		/// Recurse over all descendants of the deleted entity, and if any match the inspected
+		/// entity, clear the inspected entity (to reflect the deletion).
 		/// </summary>
-		auto onNodeDeleted = EventManager::getEvent<Node*>("Hierarchy.NodeDeleted");
-		onNodeDeleted->registerHandler([this](Node *node)
+		auto onNodeDeleted = EventManager::getEvent<GameEntity *>(TANK_EVENT_HIERARCHY_NODE_DELETED);
+		onNodeDeleted->registerHandler([this](GameEntity *node)
 		{
-			node->forEachDescendant(
-				[this](Node *node)
+			node->transform().forEachDescendant(
+				[this](GameEntity *descendant)
 				{
-					if (node == m_selectedEntity)
+					if (descendant == m_selectedEntity)
 						m_selectedEntity = nullptr;
 				},
 				[this]()
@@ -102,9 +111,6 @@ namespace Tank::Editor
 	{
 		if (m_selectedEntity)
 		{
-			ImGui::TextColored(Tank::Colour::TITLE, "Type");
-			ImGui::Text(typeid(*m_selectedEntity).name());
-			
 			// Draw all node inspector sections
 			for (const auto &nodeInspector : m_nodeInspectors)
 			{
@@ -114,17 +120,6 @@ namespace Tank::Editor
 		else
 		{
 			m_nodeInspectors.clear();
-		}
-	}
-
-
-	template <class T>
-	void Inspector_::tryAddSection()
-	{
-		// If the node can be casted to this node subtype, then draw using the subtype inspector.
-		if (T *t = dynamic_cast<T *>(m_selectedEntity))
-		{
-			m_nodeInspectors.push_back(std::make_unique<NodeInspector_<T>>(t, this));
 		}
 	}
 }

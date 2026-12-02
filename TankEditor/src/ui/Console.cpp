@@ -15,7 +15,7 @@ namespace Tank::Editor
 	};
 
 
-	Console_::Console_(const std::string &name) : _Window(name, WINDOW_OPTS)
+	Console_::Console_(entt::entity handle, Scene *scene) : Window(handle, scene, WINDOW_OPTS)
 	{
 		// Register event handlers
 		EventManager::getEvent<std::string, ImColor>(TANK_EVENT_CONSOLE_ADD_LINE)

@@ -2,22 +2,17 @@
 #include <Colours.h>
 #include <Widget.h>
 #include <components/Sprite.h>
-#include <events/EventManager.h>
-#include "../Inspector.h"
-#include "ui/FileDialog.h"
+#include <ui/FileDialog.h>
 #include "NodeInspector.h"
-
-
-const std::string g_name = "Load Texture File";
 
 
 namespace Tank::Editor
 {
 	/// <summary>
-	/// Draws inspector section for a Sprite.
+	/// Draws inspector section for a SpriteComponent.
 	/// </summary>
 	template <>
-	void NodeInspector_<Sprite>::draw()
+	void NodeInspector_<SpriteComponent>::draw()
 	{
 		ImGui::TextColored(Colour::TITLE, "Sprite Texture");
 		std::string texPath = Res::encode(m_node->getTexPath());
@@ -35,9 +30,9 @@ namespace Tank::Editor
 		ImGui::SameLine();
 		if (ImGui::SmallButton("..."))
 		{
-			if (!m_inspector->getSibling(g_name))
+			fs::path path = FileDialog::open(FileDialog::Target::File);
+			if (!path.empty())
 			{
-				fs::path path = FileDialog::open(FileDialog::Target::File);
 				m_node->setTexPath(path);
 			}
 		}

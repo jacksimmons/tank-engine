@@ -7,10 +7,11 @@
 namespace Tank::Editor
 {
 	class Inspector_;
-	class Hierarchy_ final : public _Window
+	class Hierarchy final : public Window
 	{
 		friend class EditorApp;
 		friend class ProjectMenuBar_;
+		friend class EditorScene;
 		
 		// Fields
 	private:
@@ -41,11 +42,11 @@ namespace Tank::Editor
 		bool drawNodeContextMenu(GameEntity *node);
 
 		/// <summary>
-		/// Adds a created node as a child of parent.
+		/// Creates an empty entity named `name` under parent.
 		/// </summary>
-		void addNewNode(GameEntity *parent, GameEntity *heapAllocatedNode) const;
+		GameEntity *addNewEntity(GameEntity *parent, const std::string &name) const;
 
-		Hierarchy_(const std::string &name = "Hierarchy");
+		Hierarchy(entt::entity handle, Scene *scene);
 	protected:
 		/// <summary>
 		/// Generates buttons for all children of the current node, at a given

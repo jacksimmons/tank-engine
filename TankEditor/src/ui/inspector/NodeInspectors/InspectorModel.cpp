@@ -1,23 +1,20 @@
 #include <filesystem>
-#include "../Inspector.h"
-#include "NodeInspector.h"
-#include <Colours.h>
-#include <events/Event.h>
-#include <events/EventManager.h>
 #include <imgui.h>
-#include <components/Model.h>
-#include "ui/FileDialog.h"
-#include <Widget.h>
 #include <glad/glad.h>
-
-
-const std::string g_name = "Load Model File";
+#include <Colours.h>
+#include <Widget.h>
+#include <components/Model.h>
+#include <ui/FileDialog.h>
+#include "NodeInspector.h"
 
 
 namespace Tank::Editor
 {
+	/// <summary>
+	/// Draws inspector section for a ModelComponent.
+	/// </summary>
 	template <>
-	void NodeInspector_<Model>::draw()
+	void NodeInspector_<ModelComponent>::draw()
 	{
 		ImGui::TextColored(Colour::TITLE, "Model File");
 		std::string modelPath = Res::encode(m_node->getModelPath());
@@ -36,9 +33,9 @@ namespace Tank::Editor
 		ImGui::SameLine();
 		if (ImGui::SmallButton("..."))
 		{
-			if (!m_inspector->getSibling(g_name))
+			fs::path path = FileDialog::open(FileDialog::Target::Directory);
+			if (!path.empty())
 			{
-				fs::path path = FileDialog::open(FileDialog::Target::Directory);
 				m_node->setModelPath(path);
 				m_node->process();
 			}
@@ -53,9 +50,9 @@ namespace Tank::Editor
 			for (int i = 0; i < options.size(); i++)
 			{
 				ImGui::TableNextColumn();
-				if (ImGui::RadioButton(optionNames[i].c_str(), m_node->getCullFace() == options[i]))
+				if (ImGui::RadioButton(optionNames[i].c_str(), m_node->cullFace == options[i]))
 				{
-					m_node->setCullFace(options[i]);
+					m_node->cullFace = options[i];
 				}
 			}
 			ImGui::EndTable();

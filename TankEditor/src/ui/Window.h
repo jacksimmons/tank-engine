@@ -16,13 +16,13 @@ namespace Tank::Editor
 	/// <summary>
 	/// ImGui window renderer component.
 	/// </summary>
-	class _Window : public EditorEntity
+	class Window : public EditorEntity
 	{
 	protected:
-		_Window(entt::entity handle, Scene *ecs, WindowOpts opts);
+		Window(entt::entity handle, Scene *scene, WindowOpts opts);
 		WindowOpts m_opts;
 	public:
-		virtual ~_Window() = default;
+		virtual ~Window() = default;
 
 		/// <summary>
 		/// Inherited draw method from Node. Calls drawPanel.

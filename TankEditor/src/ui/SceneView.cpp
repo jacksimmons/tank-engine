@@ -3,6 +3,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <components/Camera.h>
+#include <components/Transform.h>
 #include <events/EventManager.h>
 #include <events/EditorEventID.h>
 #include <scene/Scene.h>
@@ -21,8 +22,8 @@ namespace Tank::Editor
 	};
 
 
-	SceneView_::SceneView_(entt::handle handle, Scene *ecs, glm::ivec2 sceneViewportSize, glm::ivec2 fbViewportSize, KeyInput *keyInput, bool isPlayer)
-		: _Window(handle, ecs, WINDOW_OPTS), m_isPlayer(isPlayer)
+	SceneView::SceneView(entt::entity handle, Scene *scene, glm::ivec2 sceneViewportSize, glm::ivec2 fbViewportSize, KeyInput *keyInput, bool isPlayer)
+		: Window(handle, scene, WINDOW_OPTS), m_isPlayer(isPlayer)
 	{
 		m_sceneW = sceneViewportSize.x, m_sceneH = sceneViewportSize.y;
 		m_fb = std::make_unique<Framebuffer>(fbViewportSize.x, fbViewportSize.y);
@@ -51,16 +52,16 @@ namespace Tank::Editor
 		glBlendFunc(m_blendFuncSFactor, m_blendFuncDFactor);
 	}
 
-	void SceneView_::draw()
+	void SceneView::drawUI()
 	{
 		int fbW = m_fb->getW(), fbH = m_fb->getH();
 
 		// Just sets default panel-window size.
 		ImGui::SetNextWindowSize(ImVec2(fbW + 10.0f, fbH + 10.0f), ImGuiCond_FirstUseEver);
-		EditorEntity::drawUI();
+		Window::drawUI();
 	}
 
-	void SceneView_::drawPanel()
+	void SceneView::drawPanel()
 	{
 		int fbW = m_fb->getW(), fbH = m_fb->getH();
 
@@ -84,9 +85,9 @@ namespace Tank::Editor
 		{
 			m_isInPlayMode = true;
 			// Enable all scripting (and disable all EditorNodes)
-			Scene *activeScene = Scene::getActiveScene();
+			Scene *activeScene = Scene::s_activeScene;
 			activeScene->startup();
-			if (m_parent) m_parent->startup();
+			if (GameEntity *parent = transform().getParent()) parent->startup();
 
 			// Only display "Stop", and allow its use, if not always in Play Mode.
 			if (!m_isPlayer && ImGui::Button("Stop"))
@@ -94,10 +95,10 @@ namespace Tank::Editor
 				m_isInPlayMode = false;
 
 				// Disable all scripting (and enable all EditorNodes)
-				Scene *activeScene = Scene::getActiveScene();
-				//activeScene->getActiveCamera()->setFreeLook(true);
+				Scene *activeScene = Scene::s_activeScene;
+				//activeScene->activeCamera->setFreeLook(true);
 				activeScene->shutdown();
-				if (m_parent) m_parent->shutdown();
+				if (GameEntity *parent = transform().getParent()) parent->shutdown();
 			}
 		}
 
@@ -117,7 +118,7 @@ namespace Tank::Editor
 		if (!m_isPlayer) ImGui::EndChild();
 	}
 
-	void SceneView_::update()
+	void SceneView::update()
 	{
 		int fbW = m_fb->getW(), fbH = m_fb->getH();
 		
@@ -126,10 +127,10 @@ namespace Tank::Editor
 		m_fb->update();
 		glViewport(0, 0, m_sceneW, m_sceneH);
 
-		_Window::update();
+		Window::update();
 	}
 
-	void SceneView_::rescale(int w, int h) const
+	void SceneView::rescale(int w, int h) const
 	{
 		// Re-render the framebuffer at new scale when the user has finished scaling.
 		if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
@@ -138,15 +139,15 @@ namespace Tank::Editor
 		}
 	}
 
-	void SceneView_::handleKeyInput()
+	void SceneView::handleKeyInput()
 	{
 		if (!m_isFocussed) return;
 		if (m_started) return;
 
-		auto cam = Scene::getActiveScene()->getActiveCamera();
+		auto cam = Scene::s_activeScene->activeCamera;
 		if (cam == nullptr) return;
-		float panSpd = cam->getPanSpeed();
-		float rotSpd = cam->getRotSpeed();
+		float panSpd = cam->panSpeed;
+		float rotSpd = cam->rotationSpeed;
 
 		if (m_keyInput->getKeyState(GLFW_KEY_F1) == KeyState::Pressed)
 			cyclePolygonMode();
@@ -164,47 +165,47 @@ namespace Tank::Editor
 		float frameDelta = Time::getFrameDelta();
 
 		// Exit early if camera free look is disabled.
-		if (!cam->getFreeLook()) return;
+		if (!cam->freeLookEnabled) return;
 
 		if (m_keyInput->getKeyState(GLFW_KEY_W) == KeyState::Held)
-			cam->translate(glm::vec3(0.0f, frameDelta * panSpd, 0.0f));
+			cam->camera.translate(glm::vec3(0.0f, frameDelta * panSpd, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_A) == KeyState::Held)
-			cam->translate(glm::vec3(-frameDelta * panSpd, 0.0f, 0.0f));
+			cam->camera.translate(glm::vec3(-frameDelta * panSpd, 0.0f, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_S) == KeyState::Held)
-			cam->translate(glm::vec3(0.0f, -frameDelta * panSpd, 0.0f));
+			cam->camera.translate(glm::vec3(0.0f, -frameDelta * panSpd, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_D) == KeyState::Held)
-			cam->translate(glm::vec3(frameDelta * panSpd, 0.0f, 0.0f));
+			cam->camera.translate(glm::vec3(frameDelta * panSpd, 0.0f, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_Q) == KeyState::Held)
-			cam->translate(glm::vec3(0.0f, 0.0f, frameDelta * panSpd));
+			cam->camera.translate(glm::vec3(0.0f, 0.0f, frameDelta * panSpd));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_E) == KeyState::Held)
-			cam->translate(glm::vec3(0.0f, 0.0f, -frameDelta * panSpd));
+			cam->camera.translate(glm::vec3(0.0f, 0.0f, -frameDelta * panSpd));
 
 
 		if (m_keyInput->getKeyState(GLFW_KEY_J) == KeyState::Held)
-			cam->rotate(glm::vec3(-frameDelta * rotSpd, 0.0f, 0.0f));
+			cam->camera.rotate(glm::vec3(-frameDelta * rotSpd, 0.0f, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_L) == KeyState::Held)
-			cam->rotate(glm::vec3(frameDelta * rotSpd, 0.0f, 0.0f));
+			cam->camera.rotate(glm::vec3(frameDelta * rotSpd, 0.0f, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_I) == KeyState::Held)
-			cam->rotate(glm::vec3(0.0f, frameDelta * rotSpd, 0.0f));
+			cam->camera.rotate(glm::vec3(0.0f, frameDelta * rotSpd, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_K) == KeyState::Held)
-			cam->rotate(glm::vec3(0.0f, -frameDelta * rotSpd, 0.0f));
+			cam->camera.rotate(glm::vec3(0.0f, -frameDelta * rotSpd, 0.0f));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_U) == KeyState::Held)
-			cam->rotate(glm::vec3(0.0f, 0.0f, frameDelta * rotSpd));
+			cam->camera.rotate(glm::vec3(0.0f, 0.0f, frameDelta * rotSpd));
 
 		if (m_keyInput->getKeyState(GLFW_KEY_O) == KeyState::Held)
-			cam->rotate(glm::vec3(0.0f, 0.0f, -frameDelta * rotSpd));
+			cam->camera.rotate(glm::vec3(0.0f, 0.0f, -frameDelta * rotSpd));
 	}
 
-	void SceneView_::cyclePolygonMode()
+	void SceneView::cyclePolygonMode()
 	{
 		switch (m_polygonMode)
 		{
@@ -226,7 +227,7 @@ namespace Tank::Editor
 		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
 	}
 
-	void SceneView_::cycleCullFaceMode()
+	void SceneView::cycleCullFaceMode()
 	{
 		switch (m_cullFaceMode)
 		{
@@ -249,7 +250,7 @@ namespace Tank::Editor
 		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
 	}
 
-	void SceneView_::cycleFrontFaceMode()
+	void SceneView::cycleFrontFaceMode()
 	{
 		switch (m_frontFaceMode)
 		{
@@ -269,7 +270,7 @@ namespace Tank::Editor
 		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
 	}
 
-	void SceneView_::cycleDepthFuncComparisonMode()
+	void SceneView::cycleDepthFuncComparisonMode()
 	{
 		std::string newMode = "(Null)";
 		switch (m_depthFuncComparisonMode)
@@ -300,7 +301,7 @@ namespace Tank::Editor
 	}
 
 	
-	void SceneView_::cycleBlendFuncFactor(GLenum &factor, const std::string &name)
+	void SceneView::cycleBlendFuncFactor(GLenum &factor, const std::string &name)
 	{
 		std::map<GLenum, std::string> enumToName = {
 			{ GL_ZERO, "ZERO (0,0,0,0)" },

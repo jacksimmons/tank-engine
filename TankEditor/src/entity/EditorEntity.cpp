@@ -1,7 +1,11 @@
+#include <memory>
+#include <components/Name.h>
+#include <components/Transform.h>
+#include <scene/Scene.h>
 #include "EditorEntity.h"
 
 
-namespace Tank
+namespace Tank::Editor
 {
 	void EditorEntity::startup()
 	{

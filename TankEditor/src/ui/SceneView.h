@@ -14,7 +14,7 @@ namespace Tank::Editor
 	/// Displays a Scene in a window. Draws a Play button, that when pressed,
 	/// calls 'startup' on all Nodes. Is exempt from EditorNode properties.
 	/// </summary>
-	class SceneView_ final : public _Window
+	class SceneView final : public Window
 	{
 		friend class ProjectMenuBar_;
 		friend class EditorApp;
@@ -43,9 +43,9 @@ namespace Tank::Editor
 		std::string m_fpsDisplayLastText = "";
 		const float FPS_DISPLAY_UPDATE_FREQUENCY = 0.5f;
 	public:
-		SceneView_(
-			entt::handle handle,
-			Scene *ecs,
+		SceneView(
+			entt::entity handle,
+			Scene *scene,
 			glm::ivec2 stdViewportSize,
 			glm::ivec2 fbViewportSize,
 			Tank::KeyInput *keyInput,
@@ -54,6 +54,7 @@ namespace Tank::Editor
 
 		void rescale(int w, int h) const;
 		void update() override;
+		virtual void drawUI() override;
 		virtual void drawPanel() override;
 		constexpr int getSceneW() const noexcept { return m_sceneW; }
 		constexpr int getSceneH() const noexcept { return m_sceneH; }

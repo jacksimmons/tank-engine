@@ -15,6 +15,7 @@ namespace Tank
 	/// @brief Implementation for a practical Entity in a scene.
 	class TANK_API GameEntity : public Entity
 	{
+		friend class Scene;
 	private:
 		std::unique_ptr<KeyInput> m_keyInput;
 		std::vector<std::unique_ptr<Script>> m_scripts;
@@ -22,10 +23,11 @@ namespace Tank
 	protected:
 		/// @brief Whether or not user scripts have started running.
 		bool m_started = false;
-	public:
+
 		GameEntity(entt::entity handle, Scene *scene) : Entity(handle, scene) {}
 		GameEntity(EntityInfo info) : Entity(info) {}
 		GameEntity(const GameEntity &other) : Entity(other) {};
+	public:
 		~GameEntity() = default;
 
 		const std::string &name() const;

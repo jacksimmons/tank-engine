@@ -2,7 +2,7 @@
 #include "imgui.h"
 #include <fs/File.h>
 #include <scene/Entity.h>
-#include <components/Scene.h>
+#include <scene/Scene.h>
 #include <ui/FileDialog.h>
 #include <ui/Hierarchy.h>
 #include <ui/inspector/Inspector.h>
@@ -11,8 +11,7 @@
 #include <ui/Profiler.h>
 #include <project/Export.h>
 #include <project/Project.h>
-#include <reflection/ReflectionFactory.h>
-#include <SceneSerialisation.h>
+#include <serialisation/SceneSerialisation.h>
 #include <Colours.h>
 #include <Log.h>
 #include <Editor.h>
@@ -54,7 +53,7 @@ namespace Tank::Editor
 			);
 
 			// Load the scene
-			auto scene = std::unique_ptr<Scene>(Serialisation::loadScene(scenePath, m_editor.getFactory()));
+			auto scene = std::unique_ptr<Scene>(Scene::loadScene(scenePath));
 			m_editor.setScene(std::move(scene));
 
 			resetInspector = true;
@@ -68,7 +67,7 @@ namespace Tank::Editor
 			TE_INFO(std::format("Open scene > {}", scenePath.string()));
 
 			// Load the scene
-			auto scene = std::unique_ptr<Scene>(Serialisation::loadScene(scenePath, m_editor.getFactory()));
+			auto scene = std::unique_ptr<Scene>(Scene::loadScene(scenePath));
 			m_editor.setScene(std::move(scene));
 
 			resetInspector = true;
@@ -82,7 +81,7 @@ namespace Tank::Editor
 			TE_INFO(std::format("Save scene > {}", scenePath.string()));
 
 			// Save the scene
-			Serialisation::saveScene(Scene::getActiveScene(), scenePath);
+			Scene::saveScene(Scene::s_activeScene, scenePath);
 		}
 
 		if (ImGui::MenuItem("Export Project"))
@@ -93,7 +92,7 @@ namespace Tank::Editor
 			TE_INFO(std::format("Export > {}", exportPath.string()));
 
 			// Force save of current scene
-			Tank::Serialisation::saveScene(Scene::getActiveScene(), m_editor.getProject().getSceneRes().resolvePath());
+			Scene::saveScene(Scene::s_activeScene, m_editor.getProject().getSceneRes().resolvePath());
 
 			// Export
 			Export::project(
@@ -105,7 +104,7 @@ namespace Tank::Editor
 		// If we did anything that would corrupt the inspector's inspected node, reset the inspector.
 		if (resetInspector)
 		{
-			Inspector_ *inspector = dynamic_cast<Inspector_ *>(m_editor.getProjRoot().getChild("Inspector"));
+			Inspector_ *inspector = dynamic_cast<Inspector_ *>(m_editor.getProjScene().transform().getChild("Inspector"));
 			assert(inspector != nullptr);
 
 			inspector->m_selectedEntity = nullptr;
@@ -115,16 +114,16 @@ namespace Tank::Editor
 
 	void ProjectMenuBar_::drawView()
 	{
-		Node& root = m_editor.getProjRoot();
+		auto &root = m_editor.getProjRoot().transform();
 
 		if (spawnerMenuItem("Hierarchy"))
 		{
-			root.addChild(std::unique_ptr<Hierarchy_>(new Hierarchy_()));
+			root.addChild(m_editor.getProjScene().createEditorEntity<Hierarchy>("Hierarchy"));
 		}
 
 		if (spawnerMenuItem("Inspector"))
 		{
-			root.addChild(std::unique_ptr<Inspector_>(new Inspector_()));
+			root.addChild(m_editor.getProjScene().createEditorEntity<Inspector_>("Inspector"));
 		}
 
 		if (spawnerMenuItem("SceneView"))
@@ -134,18 +133,18 @@ namespace Tank::Editor
 
 		if (spawnerMenuItem("Console"))
 		{
-			root.addChild(std::unique_ptr<Console_>(new Console_()));
+			root.addChild(m_editor.getProjScene().createEditorEntity<Console_>("Console"));
 		}
 
 		if (spawnerMenuItem("Profiler"))
 		{
-			root.addChild(std::unique_ptr<Profiler_>(new Profiler_()));
+			root.addChild(m_editor.getProjScene().createEditorEntity<Profiler_>("Profiler"));
 		}
 	}
 
 
 	bool ProjectMenuBar_::spawnerMenuItem(const std::string& nodeName)
 	{
-		return ImGui::MenuItem(nodeName.c_str(), 0, false, !m_editor.getProjRoot().getChild(nodeName));
+		return ImGui::MenuItem(nodeName.c_str(), 0, false, !m_editor.getProjRoot().transform().getChild(nodeName));
 	}
 }

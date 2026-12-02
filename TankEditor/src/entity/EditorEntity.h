@@ -2,7 +2,7 @@
 #include <scene/GameEntity.h>
 
 
-namespace Tank
+namespace Tank::Editor
 {
 	/// <summary>
 	/// A GameEntity which becomes invisible on startup, and visible on shutdown.
@@ -12,10 +12,8 @@ namespace Tank
 	/// </summary>
 	class EditorEntity : public GameEntity
 	{
-	protected:
-		EditorEntity(entt::entity handle, Scene *ecs) : GameEntity(handle, ecs) {}
-		EditorEntity(const GameEntity &other) : GameEntity(other) {};
 	public:
+		using GameEntity::GameEntity;
 		virtual ~EditorEntity() = default;
 
 		virtual void drawUI() = 0;

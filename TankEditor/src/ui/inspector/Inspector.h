@@ -3,23 +3,22 @@
 #include "NodeInspectors/NodeInspector.h"
 
 
-namespace Tank
-{
-	class Scene; class Model; class SceneCamera; class Light; class DirLight; class PointLight;
-	class IShaderContainer; class ShaderSource; class IMeshContainer; class Sprite; class Model;
-}
 namespace Tank::Editor
 {
-	class Inspector_ final : public _Window
+	class Inspector_ final : public Window
 	{
 		friend class EditorApp;
 		friend class ProjectMenuBar_;
+		friend class EditorScene;
 	private:
 		GameEntity *m_selectedEntity;
 		std::vector<std::unique_ptr<NodeInspector_Base>> m_nodeInspectors;
 
-		Inspector_(const std::string &name = "Inspector");
+		Inspector_(entt::entity handle, Scene *scene);
 
+		/// <summary>
+		/// Adds an inspector section for component T, if the selected entity has that component.
+		/// </summary>
 		template <class T>
 		void tryAddSection();
 	protected:

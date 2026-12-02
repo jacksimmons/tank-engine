@@ -4,13 +4,12 @@
 
 namespace Tank::Editor
 {
-	class Profiler_ : public _Window
+	class Profiler_ : public Window
 	{
 		friend class EditorApp;
 		friend class ProjectMenuBar_;
-	private:
-		Profiler_(entt::handle handle, Scene *ecs);
 	public:
+		Profiler_(entt::entity handle, Scene *scene);
 		virtual void drawPanel() override;
 	};
 }

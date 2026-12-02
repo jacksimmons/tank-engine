@@ -2,29 +2,27 @@
 #include <Widget.h>
 #include <Colours.h>
 #include <components/Audio.h>
+#include <ui/FileDialog.h>
 #include "NodeInspector.h"
-#include "../Inspector.h"
 
-
-const std::string g_name = "Load Audio File";
 
 namespace Tank::Editor
 {
 	/// <summary>
-	/// Draws inspector section that is present for all Audios.
+	/// Draws inspector section for an AudioComponent.
 	/// </summary>
 	template <>
-	void NodeInspector_<Audio>::draw()
+	void NodeInspector_<AudioComponent>::draw()
 	{
 		ImGui::TextColored(Colour::TITLE, "Audio File");
-		std::string audioPath = Res::encode(m_node->getAudioPath());
+		std::string audioPath = Res::encode(m_node->audioPath);
 		Widget::textInput(
 			"##Inspector_Audio_File",
 			audioPath,
 			[this, &audioPath](const std::string &modified)
 			{
 				if (modified == audioPath) return;
-				m_node->setAudioPath(Resource::decode(modified));
+				m_node->audioPath = Resource::decode(modified);
 				m_node->updateSound();
 			},
 			audioPath
@@ -33,10 +31,10 @@ namespace Tank::Editor
 		ImGui::SameLine();
 		if (ImGui::SmallButton("..."))
 		{
-			if (!m_inspector->getSibling(g_name))
+			fs::path path = FileDialog::open(FileDialog::Target::File);
+			if (!path.empty())
 			{
-				fs::path path = FileDialog::open(FileDialog::Target::File);
-				m_node->setAudioPath(path);
+				m_node->audioPath = path;
 				m_node->updateSound();
 			}
 		}
