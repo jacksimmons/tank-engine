@@ -8,6 +8,12 @@ namespace Tank
 {
 	class Scene;
 
+	struct EntityInfo
+	{
+		entt::entity handle;
+		Scene *scene;
+	};
+
 	/// @brief Wrapper for ECS entities.
 	/// 
 	/// ECS properties are kept private.
@@ -38,8 +44,10 @@ namespace Tank
 		/// </summary>
 		bool m_isEditorControlled = false;
 	protected:
-		Entity(entt::entity handle, Scene *ecs)
-			: m_handle(handle), m_ecs(ecs) {}
+		Entity(entt::entity handle, Scene *scene)
+			: m_handle(handle), m_ecs(scene) {}
+		Entity(EntityInfo info)
+			: m_handle(info.handle), m_ecs(info.scene) {}
 		Entity(const Entity &other) = default;
 	public:
 		virtual ~Entity();

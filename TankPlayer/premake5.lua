@@ -29,6 +29,7 @@ project "TankPlayer"
 		wks .. "include/lua",
 		wks .. "TankEngine/src",
 		wks .. "TankEngine", -- for pch
+		wks .. "vendor",
 	}
 
 	-- Library dirs

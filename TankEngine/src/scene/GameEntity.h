@@ -19,10 +19,12 @@ namespace Tank
 		std::unique_ptr<KeyInput> m_keyInput;
 		std::vector<std::unique_ptr<Script>> m_scripts;
 
+	protected:
 		/// @brief Whether or not user scripts have started running.
 		bool m_started = false;
 	public:
-		GameEntity(entt::entity handle, Scene *ecs) : Entity(handle, ecs) {}
+		GameEntity(entt::entity handle, Scene *scene) : Entity(handle, scene) {}
+		GameEntity(EntityInfo info) : Entity(info) {}
 		GameEntity(const GameEntity &other) : Entity(other) {};
 		~GameEntity() = default;
 

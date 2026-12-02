@@ -39,7 +39,8 @@ namespace Tank
 		static void invokeEvent(unsigned id, TArgs... args)
 		{
 			Event<TArgs...> *event = EventManager::getEvent<TArgs...>(id);
-			event->invoke(args...);
+			// If the event has already been invoked, or expected different args, event will be nullptr here.
+			if (event) event->invoke(args...);
 		}
 	};
 }

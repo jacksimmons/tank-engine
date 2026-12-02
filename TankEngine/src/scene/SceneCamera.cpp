@@ -12,8 +12,8 @@ namespace Tank
 		: m_eye(eye), m_centre(centre), m_up(up)
 	{
 		// Create a perspective projection for this camera.
-		m_cullNear = 0.1f;
-		m_cullFar = 10000.0f;
+		cullNear = 0.1f;
+		cullFar = 10000.0f;
 		updateProj();
 		m_view = glm::mat4(1.0f);
 		m_rotation = glm::mat4(1.0f);
@@ -79,8 +79,8 @@ namespace Tank
 		serialised["centre"] = vec3::serialise(in->m_centre);
 		serialised["up"] = vec3::serialise(in->m_up);
 
-		serialised["cullNear"] = in->m_cullNear;
-		serialised["cullFar"] = in->m_cullFar;
+		serialised["cullNear"] = in->cullNear;
+		serialised["cullFar"] = in->cullFar;
 
 		return serialised;
 	}
@@ -103,8 +103,8 @@ namespace Tank
 		cam.m_centre = vec3::deserialise(serialised["centre"]);
 		cam.m_up = vec3::deserialise(serialised["up"]);
 
-		cam.m_cullNear = serialised["cullNear"];
-		cam.m_cullFar = serialised["cullFar"];
+		cam.cullNear = serialised["cullNear"];
+		cam.cullFar = serialised["cullFar"];
 		cam.updateProj();
 		
 		return cam;

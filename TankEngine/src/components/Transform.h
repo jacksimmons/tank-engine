@@ -10,7 +10,7 @@ namespace Tank
 
 
 	/// @brief Stores the Entity model matrix, and parent/child data.
-	struct TransformComponent
+	struct TANK_API TransformComponent
 	{
 		friend class Entity;
 		friend class GameEntity;

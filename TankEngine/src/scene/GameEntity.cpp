@@ -76,7 +76,7 @@ namespace Tank
 	
 	std::vector<GameEntity *> GameEntity::children() const
 	{
-		return Vector::UniquePtr::toRawPtr(transform().m_children);
+		return Vector::UniquePtrs::toRawPtr(transform().m_children);
 	}
 
 
@@ -186,7 +186,7 @@ namespace Tank
 			GameEntity *entity = tree.m_children.back().get();
 			// setName sets name to NAME (0) if any siblings share its name (then NAME (1) if NAME (0) already exists, etc...)
 			entity->setName(entity->name());
-			EventManager::invokeEvent<Entity *>(TANK_EVENT_ENTITY_ADOPTED, entity);
+			EventManager::invokeEvent<GameEntity *>(TANK_EVENT_ENTITY_ADOPTED, entity);
 		}
 		tree.m_childrenAwaitingAdopt.clear();
 	}

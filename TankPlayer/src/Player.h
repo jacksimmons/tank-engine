@@ -5,14 +5,13 @@
 class ImGuiIO;
 namespace Tank
 {
-	class Node;
 	class Scene;
 	class KeyInput;
 
 	class Player : public Application
 	{
 	private:
-		std::unique_ptr<Node> m_root;
+		std::unique_ptr<Scene> m_scene;
 	public:
 		Player();
 		~Player();

@@ -1,4 +1,7 @@
+#include <fstream>
 #include <Log.h>
+#include <fs/File.h>
+#include <serialisation/SceneSerialisation.h>
 #include <static/Time.h>
 #include <components/Name.h>
 #include <components/Camera.h>
@@ -24,11 +27,17 @@ namespace Tank
 
 	Scene::Scene(bool isActive)
 	{
-		m_activeCamera = nullptr;
+		activeCamera = nullptr;
 
-		if (isActive) Scene::setActiveScene(this);
-		//scene->setActiveCamera((Camera *)scene->childFromTree(serialised["activeCam"]));
+		m_root = createEntity();
+		m_root->getComponent<NameComponent>().Name = "Scene";
+
+		if (isActive) Scene::s_activeScene = this;
+		//scene->activeCamera = ((Camera *)scene->childFromTree(serialised["activeCam"]));
 	}
+
+
+	Scene::~Scene() = default;
 
 
 	std::unique_ptr<GameEntity> Scene::createEntity()
@@ -37,17 +46,35 @@ namespace Tank
 
 		// ALL entities have these components.
 		entity->addComponent<NameComponent>();
-		entity->addComponent<TransformComponent>();
+		entity->addComponent<TransformComponent>(entity.get());
 
 		return entity;
 	}
 
 
 
+	entt::entity Scene::createHandle()
+	{
+		return m_registry.create();
+	}
+
+
+	void Scene::startup()
+	{
+		if (m_root) m_root->startup();
+	}
+
+
+	void Scene::shutdown()
+	{
+		if (m_root) m_root->shutdown();
+	}
+
+
 	void Scene::update()
 	{
 		// Ignore updates if no camera is active.
-		if (!m_activeCamera) return;
+		if (!activeCamera) return;
 
 		// Update camera view
 		/// <summary>
@@ -59,10 +86,10 @@ namespace Tank
 		/// Combining these gives the view matrix.
 		/// </summary>
 		{
-			glm::vec3 centre = m_activeCamera->camera.getTransformedCentre();
-			glm::vec3 eye = m_activeCamera->camera.getTransformedEye();
-			glm::vec3 up = m_activeCamera->camera.getTransformedUp();
-			m_activeCamera->camera.m_view = glm::lookAt(eye, centre, up);
+			glm::vec3 centre = activeCamera->camera.getTransformedCentre();
+			glm::vec3 eye = activeCamera->camera.getTransformedEye();
+			glm::vec3 up = activeCamera->camera.getTransformedUp();
+			activeCamera->camera.m_view = glm::lookAt(eye, centre, up);
 		}
 
 		// Collisions
@@ -129,7 +156,7 @@ namespace Tank
 				if (!entity.isVisible()) continue;
 
 				auto &cubeMap = entity.getComponent<CubeMapComponent>();
-				Renderer::drawCubeMap(&cubeMap, m_activeCamera->camera);
+				Renderer::drawCubeMap(&cubeMap, activeCamera->camera);
 			}
 		}
 
@@ -150,7 +177,7 @@ namespace Tank
 				applyLightsToShader(shader);
 				shader.unuse();
 
-				Renderer::drawModel(transform, model, m_activeCamera->camera);
+				Renderer::drawModel(transform, model, activeCamera->camera);
 			}
 		}
 
@@ -171,7 +198,7 @@ namespace Tank
 				applyLightsToShader(shader);
 				shader.unuse();
 
-				Renderer2D::drawSprite(transform, sprite, m_activeCamera->camera);
+				Renderer2D::drawSprite(transform, sprite, activeCamera->camera);
 			}
 		}
 	}
@@ -227,76 +254,55 @@ namespace Tank
 		(void)deleted;
 	}
 
-
 	// =======================
 	//		Serialisation
 	// =======================
-	//Scene *loadScene(const std::filesystem::path &scenePath)
-	//{
-	//	std::string sceneFile;
-	//	if (File::readLines(scenePath, sceneFile) != File::ReadResult::Success)
-	//	{
-	//		TE_CORE_ERROR(std::format("Failed to deserialise from file {}", scenePath.string()));
-	//		return nullptr;
-	//	}
+	Scene *Scene::loadScene(const std::filesystem::path &scenePath)
+	{
+		std::string sceneFile;
+		if (File::readLines(scenePath, sceneFile) != File::ReadResult::Success)
+		{
+			TE_CORE_ERROR(std::format("Failed to read scene file {}", scenePath.string()));
+			return nullptr;
+		}
 
-	//	json serialised;
-	//	try
-	//	{
-	//		serialised = json::parse(sceneFile);
-	//	}
-	//	catch (std::exception e)
-	//	{
-	//		TE_CORE_ERROR(std::format("Couldn't parse {} into JSON.", scenePath.string()));
-	//		return nullptr;
-	//	}
+		json serialised;
+		try
+		{
+			serialised = json::parse(sceneFile);
+		}
+		catch (const std::exception &e)
+		{
+			TE_CORE_ERROR(std::format("Couldn't parse {} into JSON: {}", scenePath.string(), e.what()));
+			return nullptr;
+		}
 
-	//	if (Scene *scene = ReflectionRegistry::deserialise<Scene>(serialised))
-	//	{
-	//		return scene;
-	//	}
-
-	//	TE_CORE_ERROR("File selected was not a valid scene.");
-	//	return nullptr;
-	//}
+		auto *scene = new Scene(false);
+		SceneSerialisation::deserialise(serialised, *scene);
+		return scene;
+	}
 
 
-	//void saveScene(Scene *scene, const std::filesystem::path &scenePath)
-	//{
-	//	std::string sceneFile;
-	//	if (File::readLines(scenePath, sceneFile) == File::ReadResult::Error)
-	//	{
-	//		TE_CORE_ERROR(std::format("Failed to serialise to file {}", scenePath.string()));
-	//	}
+	void Scene::saveScene(Scene *scene, const std::filesystem::path &scenePath)
+	{
+		if (!scene)
+		{
+			TE_CORE_ERROR(std::format("No scene to save to {}", scenePath.string()));
+			return;
+		}
 
-	//	// Write with pretty print (indent=4)
-	//	TE_CORE_INFO(std::format("Saving scene to {}", scenePath.string()));
+		json serialised;
+		SceneSerialisation::serialise(serialised, *scene);
 
-	//	std::string dump = serialise(scene).dump(4);
-	//	std::ofstream out(scenePath);
+		std::ofstream out(scenePath);
+		if (!out)
+		{
+			TE_CORE_ERROR(std::format("Failed to open {} for writing", scenePath.string()));
+			return;
+		}
 
-	//	if (!out)
-	//	{
-	//		TE_CORE_ERROR("Failed to serialise scene at file {}", scenePath.string());
-	//		return;
-	//	}
-
-	//	out.write(dump.c_str(), dump.size());
-	//}
-
-
-	//template <>
-	//json serialise<Scene>(Scene *in)
-	//{
-	//	json serialised;
-	//	serialised["isActiveScene"] = Scene::getActiveScene() == in;
-	//	return serialised;
-	//}
-
-	//template <>
-	//Scene deserialise(const json &serialised)
-	//{
-	//	Scene scene { serialised["isActiveScene"] };
-	//	return scene;
-	//}
+		// Pretty print (indent=4)
+		TE_CORE_INFO(std::format("Saving scene to {}", scenePath.string()));
+		out << serialised.dump(4);
+	}
 }

@@ -1,12 +1,15 @@
 #include <imgui.h>
 #include <Widget.h>
 #include <Colours.h>
-#include <scene/Entity.h>
+#include <scene/GameEntity.h>
+#include <components/Transform.h>
+#include <Transformation.h>
 #include <components/Camera.h>
-#include <components/Scene.h>
+#include <scene/Scene.h>
 #include <scripting/Script.h>
 #include <ui/inspector/schema/SchemaPrimitive.h>
 #include <ui/inspector/schema/SchemaGlm.h>
+#include <transformations/ModelMatrix.hpp>
 #include "NodeInspector.h"
 
 
@@ -16,10 +19,10 @@ namespace Tank::Editor
 	/// Draws inspector section that is present for all Nodes.
 	/// </summary>
 	template <>
-	void NodeInspector_<Node>::draw()
+	void NodeInspector_<GameEntity>::draw()
 	{
-		Tank::Transform *transform = m_node->getTransform();
-		const glm::mat4 &modelMatrix = transform->getWorldModelMatrix();
+		TransformComponent &transform = m_node->transform();
+		const glm::mat4 worldMatrix = ModelMatrix::world(transform);
 
 		Schema::draw(m_node->isEnabled(), "Enabled", [this](bool val) { m_node->setEnabled(val); });
 		Schema::draw(m_node->isVisible(), "Visible", [this](bool val) { m_node->setVisible(val); });
@@ -34,28 +37,28 @@ namespace Tank::Editor
 
 		if (ImGui::Button("<Snap To>"))
 		{
-			auto cam = Tank::Scene::getActiveScene()->getActiveCamera();
+			auto cam = Tank::Scene::s_activeScene->activeCamera;
 			if (cam != nullptr)
 			{
-				glm::mat4 worldMatrix = transform->getWorldModelMatrix();
-				cam->setPosition(Tank::mat4::getTranslation(worldMatrix));
-				cam->setRotation(Tank::mat4::getRotation(worldMatrix));
+				glm::mat4 worldMatrix = worldMatrix;
+				cam->camera.setPosition(Tank::mat4::getTranslation(worldMatrix));
+				cam->camera.setRotation(Tank::mat4::getRotation(worldMatrix));
 			}
 		}
 
 		ImGui::TextColored(Tank::Colour::TITLE, "Transform");
-		Schema::draw(modelMatrix, "Model Matrix");
-		Schema::draw(transform->getLocalTranslation(), "Translation", [&transform](const glm::vec3 &val)
+		Schema::draw(transform, "Model Matrix");
+		Schema::draw(transform.translation, "Translation", [&transform](const glm::vec3 &val)
 		{
-			transform->setLocalTranslation(val);
+			transform.translation = val;
 		});
-		Schema::draw(transform->getLocalScale(), "Scale", [&transform](const glm::vec3 &val)
+		Schema::draw(transform.scale, "Scale", [&transform](const glm::vec3 &val)
 		{
-			transform->setLocalScale(val);
+			transform.scale = val;
 		});
-		Schema::draw(glm::eulerAngles(transform->getLocalRotation()), "Rotation (Euler Angles)", [&transform](const glm::vec3 &val)
+		Schema::draw(glm::eulerAngles(transform.rotation), "Rotation (Euler Angles)", [&transform](const glm::vec3 &val)
 		{
-			transform->setLocalRotation(val);
+			transform.rotation = glm::quat(val);
 		});
 
 		ImGui::TextColored(Colour::TITLE, "Scripts");

@@ -5,7 +5,7 @@
 
 namespace Tank
 {
-	struct AudioComponent
+	struct TANK_API AudioComponent
 	{
 	private:
 		ma_sound m_currentSound;

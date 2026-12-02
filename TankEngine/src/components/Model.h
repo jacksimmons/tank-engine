@@ -15,7 +15,7 @@ namespace Tank
 	/// <summary>
 	/// A class which can load 3D models using Assimp.
 	/// </summary>
-	struct ModelComponent : public IMeshContainer
+	struct TANK_API ModelComponent : public IMeshContainer
 	{
 	private:
 		Resource m_modelPath;

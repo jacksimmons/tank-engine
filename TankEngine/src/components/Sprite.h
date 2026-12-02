@@ -6,7 +6,7 @@
 
 namespace Tank
 {
-	struct SpriteComponent : public IMeshContainer
+	struct TANK_API SpriteComponent : public IMeshContainer
 	{
 	private:
 		Resource m_texPath;

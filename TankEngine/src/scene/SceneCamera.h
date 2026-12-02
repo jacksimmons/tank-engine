@@ -4,17 +4,13 @@
 
 namespace Tank
 {
-	class SceneCamera
+	class TANK_API SceneCamera
 	{
 		friend class Scene;
 		friend class CameraComponent;
 		friend class Renderer;
 		friend class Renderer2D;
 		friend class Serialisation;
-
-		// Projection properties
-		float m_cullNear;
-		float m_cullFar;
 
 		// Standard camera matrices
 		glm::mat4 m_projection;
@@ -29,10 +25,13 @@ namespace Tank
 		glm::vec3 m_up;
 
 	public:
+		float cullNear;
+		float cullFar;
+		
 		SceneCamera() = default;
 		SceneCamera(glm::vec3 eye = { 0, 0, 3 }, glm::vec3 centre = { 0, 0, 0 }, glm::vec3 up = { 0, 1, 0 });
 
-		void updateProj() { m_projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, m_cullNear, m_cullFar); }
+		void updateProj() { m_projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, cullNear, cullFar); }
 
 		void setPosition(const glm::vec3 &pos);
 		void translate(const glm::vec3 &vec);

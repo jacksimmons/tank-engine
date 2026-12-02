@@ -28,6 +28,6 @@ namespace Tank
 
 	std::vector<Mesh*> IMeshContainer::getMeshes() const
 	{
-		return Vector::UniquePtr::toRawPtr(m_meshes);
+		return Vector::UniquePtrs::toRawPtr(m_meshes);
 	}
 }

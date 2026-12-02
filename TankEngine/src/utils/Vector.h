@@ -6,7 +6,7 @@ namespace Tank
 {
 	namespace Vector
 	{
-		namespace UniquePtr
+		namespace UniquePtrs
 		{
 			/// @brief Converts std::vector<std::unique_ptr<T>> to std::vector<T*> without moving.
 			template <class T>

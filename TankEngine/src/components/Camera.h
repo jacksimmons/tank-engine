@@ -10,7 +10,7 @@ namespace Tank
 	class SceneCamera;
 
 
-	struct CameraComponent
+	struct TANK_API CameraComponent
 	{
 		SceneCamera camera;
 		float panSpeed = 5;

@@ -1,5 +1,6 @@
 #include <GLFW/glfw3.h>
 #include <glm/gtx/string_cast.hpp>
+#include <functional>
 #include <fstream>
 #include <Log.h>
 #include <fs/File.h>
@@ -130,9 +131,11 @@ namespace Tank
 	void UserTypes::generate<Scene>(sol::state &lua)
 	{
 		auto ut = Glue::newType<Scene>(lua, "Scene");
-		Glue::methods(ut, "Scene",
-			GlueMethod { "active_camera", "Camera", {}, &Scene::getActiveCamera },
-			GlueMethod { "current", "Scene", {}, &Scene::getActiveScene }
+		Glue::fields(ut, "Scene",
+			GlueField { "active_camera", "Camera", &Scene::activeCamera }
+		);
+		Glue::staticFields(ut, "Scene",
+			GlueField { "current", "Scene", sol::var(std::ref(Scene::s_activeScene)) } // https://sol2.readthedocs.io/en/latest/api/var.html
 		);
 	}
 

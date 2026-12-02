@@ -24,7 +24,7 @@ namespace Tank
 		shader.setVec3("tex_scale", glm::vec3{ 1, 1, 1 });
 		shader.setFloat("material.Ns", 32.0f);
 
-		auto cam = Scene::getActiveScene()->getActiveCamera();
+		auto cam = Scene::s_activeScene->activeCamera;
 		auto P = camera.m_projection;
 		auto V = camera.m_view;
 		auto M = ModelMatrix::world(transform);

@@ -31,8 +31,8 @@ namespace Tank
 				{ "translation", vec3::serialise(transform.translation) },
 			};
 
-			// Serialise all children - this will take a while.
-			std::vector<json> children;
+			// Serialise all children
+			transformData["children"] = json::array();
 			for (auto &child : transform)
 			{
 				json childData;
@@ -55,7 +55,7 @@ namespace Tank
 		{
 			auto &directionalLight = entity.getComponent<DirectionalLightComponent>();
 
-			outData["DirectionalLight"] =
+			componentData["DirectionalLight"] =
 			{
 				{ "intensity", Serialisation::serialise(&directionalLight.intensity) },
 				{ "direction", vec3::serialise(directionalLight.direction) }
@@ -66,7 +66,7 @@ namespace Tank
 		{
 			auto &pointLight = entity.getComponent<PointLightComponent>();
 
-			outData["PointLight"] =
+			componentData["PointLight"] =
 			{
 				{ "intensity", Serialisation::serialise(&pointLight.intensity) },
 			};
@@ -110,7 +110,7 @@ namespace Tank
 		{
 			auto &audio = entity.getComponent<AudioComponent>();
 
-			outData["AudioComponent"] =
+			componentData["Audio"] =
 			{
 				{ "audioPath", audio.audioPath.encode() }
 			};
@@ -140,7 +140,7 @@ namespace Tank
 		{
 			json transformData = componentData["Transform"];
 			
-			TransformComponent &transform = outEntity.addComponent<TransformComponent>();
+			TransformComponent &transform = outEntity.getComponent<TransformComponent>();
 			transform.rotation = quat::deserialise(transformData["rotation"]);
 			transform.scale = vec3::deserialise(transformData["scale"]);
 			transform.translation = vec3::deserialise(transformData["translation"]);
@@ -219,11 +219,12 @@ namespace Tank
 
 		if (componentData.contains("Audio"))
 		{
-			json audioData = data["Audio"];
+			json audioData = componentData["Audio"];
 
 			outEntity.addComponent<AudioComponent>(Res::decode(audioData["audioPath"]));
 		}
 
+		outEntity.preupdate(); // Adopt the children added above
 		// Scripts
 		for (const auto &script : data["scripts"].get<std::vector<std::string>>())
 		{

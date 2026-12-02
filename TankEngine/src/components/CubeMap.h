@@ -16,7 +16,7 @@ namespace Tank
 	};
 
 
-	struct CubeMapComponent
+	struct TANK_API CubeMapComponent
 	{
 		friend class Renderer;
 	private:

@@ -10,7 +10,7 @@ namespace Tank
 	class Shader;
 	struct CameraComponent;
 
-	namespace Editor { class Hierarchy_; }
+	namespace Editor { class Hierarchy; }
 
 
 	class TANK_API Scene
@@ -18,39 +18,33 @@ namespace Tank
 		friend class Entity;
 		friend class SceneSerialisation;
 		// The Hierarchy may modify elements of the scene (lights, nodes).
-		friend class Editor::Hierarchy_;
+		friend class Editor::Hierarchy;
 	private:
-		::entt::registry m_registry;
-
-		// Static
-		static Scene *s_activeScene;
-	public:
-		static Scene *getActiveScene()
-		{
-			return s_activeScene;
-		}
-		static void setActiveScene(Scene *scene)
-		{
-			s_activeScene = scene;
-		}
-
-		static Scene *loadScene(const std::filesystem::path &scenePath);
-		static void saveScene(Scene *scene, const std::filesystem::path &scenePath);
-	// Instance
-	private:
-		CameraComponent *m_activeCamera;
+		entt::registry m_registry;
+		std::unique_ptr<GameEntity> m_root;
 
 		void onNodeDeleted(Entity *deleted) noexcept;
 	public:
+		static Scene *s_activeScene;
+		CameraComponent *activeCamera;
+		
+		static Scene *loadScene(const std::filesystem::path &scenePath);
+		static void saveScene(Scene *scene, const std::filesystem::path &scenePath);
+		
 		Scene(bool isActive = false);
+		~Scene();
+
+		/// @brief (Hidden) Root of this scene's entity tree.
+		/// Top-level entities are its children.
+		GameEntity *root() const noexcept { return m_root.get(); }
 
 		std::unique_ptr<GameEntity> createEntity();
 
-		// Get the active camera for this scene.
-		CameraComponent *getActiveCamera() const noexcept { return m_activeCamera; }
-		// Set the active camera for this scene.
-		void setActiveCamera(CameraComponent *camera) noexcept { m_activeCamera = camera; }
+		/// @brief Reserves a bare entity handle in this scene (no components yet).
+		entt::entity createHandle();
 
+		void startup();
+		void shutdown();
 		void update();
 		void applyLightsToShader(const Shader &shader);
 	};
