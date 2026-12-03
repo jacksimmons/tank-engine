@@ -26,7 +26,7 @@ namespace Tank
 			const std::vector<unsigned> &indices,
 			const std::vector<std::shared_ptr<Texture>> &textures
 		);
-		~Mesh();
+		virtual ~Mesh();
 
 
 		const std::vector<Vertex> &getVertices() const { return m_vertices; }
