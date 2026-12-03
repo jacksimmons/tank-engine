@@ -67,7 +67,9 @@ project "TankEditor"
 	LinkGLFW(_ACTION)
 	LinkAssimp(wks .. "lib", binDir)
 
-	-- Bundle the demo project (template for New Project / New Scene) next to the executable
+	-- Bundle the engine's core assets, and the demo project (template for New Project / New Scene)
+	-- with the executable, so they can be located reliably at runtime.
+	PostCopyDirContents(wks .. "core-assets", binDir .. "/core-assets")
 	PostCopyDirContents(wks .. "demo-project", binDir .. "/demo-project")
 
 	-- PCH

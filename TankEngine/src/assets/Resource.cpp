@@ -1,11 +1,31 @@
 #include <Log.h>
+#include <fs/Dir.h>
 #include "Resource.h"
 
 
 namespace Tank
 {
 	std::string Resource::s_engineToken = "{engine}";
-	fs::path Resource::s_coreAssetsPath = fs::current_path() / fs::path("core-assets");
+
+
+	const fs::path &Resource::getCoreAssetsPath()
+	{
+		// Find the core-assets path, relative to the executable.
+		// static so it only resolves on the first call.
+		static const fs::path coreAssetsPath = []
+		{
+			fs::path p = Dir::getExecutableDir() / "core-assets";
+
+			std::error_code ec;
+			if (!fs::is_directory(p, ec))
+			{
+				TE_CORE_ERROR(std::format("core-assets not found at {}", p.string()));
+			}
+
+			return p;
+		}();
+		return coreAssetsPath;
+	}
 
 	
 	std::string Resource::encode(const Resource &res)
@@ -37,7 +57,7 @@ namespace Tank
 		if (m_inEngine)
 		{
 			// Takes the resource from the engine itself
-			return s_coreAssetsPath / m_path;
+			return getCoreAssetsPath() / m_path;
 		}
 		else
 		{

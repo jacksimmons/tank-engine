@@ -7,7 +7,6 @@ namespace Tank
 	{
 	private:
 		static std::string s_engineToken;
-		static fs::path s_coreAssetsPath;
 
 		/// <summary>
 		/// Path of the resource (relative to engine/project root).
@@ -20,7 +19,10 @@ namespace Tank
 		/// </summary>
 		bool m_inEngine;
 	public:
-		static const fs::path &getCoreAssetsPath() { return s_coreAssetsPath; }
+		/// <summary>
+		/// The engine's core-assets folder, which is bundled into the executable dir.
+		/// </summary>
+		static const fs::path &getCoreAssetsPath();
 
 		static std::string encode(const Resource &decoded);
 		static Resource decode(const std::string &encoded);
