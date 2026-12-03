@@ -175,7 +175,8 @@ namespace Tank
 			if (ancestor == entity) return false;
 		}
 
-		std::unique_ptr<GameEntity> disownedEntity = std::move(parent->transform().disownChild(entity));
+		// Ownership is transferred from the current parent to the new one.
+		std::unique_ptr<GameEntity> disownedEntity = m_parent->transform().disownChild(entity);
 		assert(disownedEntity != nullptr);
 		parent->transform().addChild(std::move(disownedEntity), siblingIndex);
 		return true;
