@@ -44,9 +44,13 @@ namespace Tank
 		Entity(EntityInfo info)
 			: m_handle(info.handle), m_ecs(info.scene) {}
 	public:
+		// An Entity owns its registry entity: the destructor destroys it. So it can't be
+		// copied, as each copy would destroy the same entity. It also isn't movable, as the
+		// moved-from object would still destroy it. To refer to an entity without owning it,
+		// use a pointer/reference to its Entity, or its entt::entity handle.
+
 		// An Entity stores an owning reference to its entt::handle. Therefore, it is:
 		// - Non-copyable (sharing of the owned handle is not sensible)
-		// - Non-movable (move constructor doesn't make sense)
 		Entity(const Entity &) = delete;
 		Entity &operator=(const Entity &) = delete;
 		virtual ~Entity();

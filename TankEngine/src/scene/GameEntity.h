@@ -26,8 +26,10 @@ namespace Tank
 
 		GameEntity(entt::entity handle, Scene *scene) : Entity(handle, scene) {}
 		GameEntity(EntityInfo info) : Entity(info) {}
-		GameEntity(const GameEntity &other) : Entity(other) {};
 	public:
+		// Non-copyable, for the same reason as Entity.
+		GameEntity(const GameEntity &) = delete;
+		GameEntity &operator=(const GameEntity &) = delete;
 		~GameEntity() = default;
 
 		const std::string &name() const;
