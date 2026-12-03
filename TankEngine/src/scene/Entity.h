@@ -43,8 +43,12 @@ namespace Tank
 			: m_handle(handle), m_ecs(scene) {}
 		Entity(EntityInfo info)
 			: m_handle(info.handle), m_ecs(info.scene) {}
-		Entity(const Entity &other) = default;
 	public:
+		// An Entity stores an owning reference to its entt::handle. Therefore, it is:
+		// - Non-copyable (sharing of the owned handle is not sensible)
+		// - Non-movable (move constructor doesn't make sense)
+		Entity(const Entity &) = delete;
+		Entity &operator=(const Entity &) = delete;
 		virtual ~Entity();
 
 		bool isEnabled() const noexcept { return m_enabled; }
