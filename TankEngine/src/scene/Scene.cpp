@@ -129,8 +129,6 @@ namespace Tank
 
 			for (auto e : view)
 			{
-				Entity entity = { e, this };
-
 				// Ensure velocities list is correct size before starting
 				float dt = Time::getFrameDelta();
 
@@ -140,9 +138,8 @@ namespace Tank
 					// Ignore interactions with self
 					if (e == o) continue;
 
-					Entity other = { o, this };
-					const auto &M = entity.getComponent<PhysicsBodyComponent>();
-					const auto &m = other.getComponent<PhysicsBodyComponent>();
+					const auto &M = view.get<PhysicsBodyComponent>(e);
+					const auto &m = view.get<PhysicsBodyComponent>(o);
 
 					Physics::handleGravity(o, M, m, dt);
 				}
