@@ -34,11 +34,6 @@ namespace Tank
 		bool m_enabled = true;
 
 		/// <summary>
-		/// If false, `draw` isn't invoked for this entity.
-		/// </summary>
-		bool m_visible = true;
-
-		/// <summary>
 		/// If true, this is controlled by the editor: the Hierarchy and Inspector are
 		/// unable to edit this node.
 		/// </summary>
@@ -55,8 +50,8 @@ namespace Tank
 		bool isEnabled() const noexcept { return m_enabled; }
 		void setEnabled(bool enabled) noexcept { m_enabled = enabled; }
 
-		bool isVisible() const noexcept { return m_visible; }
-		void setVisible(bool visible) noexcept { m_visible = visible; }
+		bool isVisible() const;
+		void setVisible(bool visible);
 
 		bool isEditorControlled() const noexcept { return m_isEditorControlled; }
 		void setEditorControlled(bool editorControlled) noexcept { m_isEditorControlled = editorControlled; }

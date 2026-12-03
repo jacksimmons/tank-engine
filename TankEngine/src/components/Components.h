@@ -2,6 +2,7 @@
 #include "Audio.h"
 #include "Camera.h"
 #include "CubeMap.h"
+#include "Hidden.h"
 #include "Light.h"
 #include "Model.h"
 #include "Name.h"

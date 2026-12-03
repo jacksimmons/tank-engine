@@ -11,6 +11,7 @@
 #include <components/CubeMap.h>
 #include <components/Model.h>
 #include <components/Sprite.h>
+#include <components/Hidden.h>
 #include <physics/Physics.h>
 #include <rendering/Renderer.h>
 #include <rendering/Renderer2D.h>
@@ -151,30 +152,25 @@ namespace Tank
 
 		// Rendering (CubeMaps)
 		{
-			auto view = m_registry.view<CubeMapComponent>();
+			// Hidden entities are excluded from the view, so that they aren't drawn.
+			auto view = m_registry.view<CubeMapComponent>(entt::exclude<HiddenComponent>);
 
 			for (auto e : view)
 			{
-				Entity entity = { e, this };
-				
-				// Don't render components on invisible entities
-				if (!entity.isVisible()) continue;
-
-				auto &cubeMap = entity.getComponent<CubeMapComponent>();
+				auto &cubeMap = view.get<CubeMapComponent>(e);
 				Renderer::drawCubeMap(&cubeMap, activeCamera->camera);
 			}
 		}
 
 		// Rendering (Models)
 		{
-			auto group = m_registry.group<TransformComponent>(entt::get<ModelComponent>);
-			for (auto e : group)
+			// Use views here - only one group may own a component type, which would cause interference
+			// with the loop below.
+			// Hidden entities are excluded from the view, so that they aren't drawn.
+			auto view = m_registry.view<TransformComponent, ModelComponent>(entt::exclude<HiddenComponent>);
+			for (auto e : view)
 			{
-				auto [transform, model] = group.get<TransformComponent, ModelComponent>(e);
-				Entity entity = { e, this };
-
-				// Don't render components on invisible entities
-				if (!entity.isVisible()) continue;
+				auto [transform, model] = view.get<TransformComponent, ModelComponent>(e);
 
 				// Apply lighting
 				const Shader &shader = model.shader;
@@ -188,14 +184,13 @@ namespace Tank
 
 		// Rendering (Sprites)
 		{
-			auto group = m_registry.group<TransformComponent>(entt::get<SpriteComponent>);
-			for (auto e : group)
+			// Use views here - only one group may own a component type, which would cause interference
+			// with the loop below.
+			// Hidden entities are excluded from the view, so that they aren't drawn.
+			auto view = m_registry.view<TransformComponent, SpriteComponent>(entt::exclude<HiddenComponent>);
+			for (auto e : view)
 			{
-				auto [transform, sprite] = group.get<TransformComponent, SpriteComponent>(e);
-				Entity entity = { e, this };
-
-				// Don't render components on invisible entities
-				if (!entity.isVisible()) continue;
+				auto [transform, sprite] = view.get<TransformComponent, SpriteComponent>(e);
 
 				// Apply lighting
 				const Shader &shader = sprite.shader;

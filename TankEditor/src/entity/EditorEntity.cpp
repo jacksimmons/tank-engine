@@ -9,7 +9,7 @@ namespace Tank::Editor
 {
 	void EditorEntity::startup()
 	{
-		m_visible = false;
+		setVisible(false);
 		for (auto *entity : children())
 		{
 			entity->setVisible(false);
@@ -20,7 +20,7 @@ namespace Tank::Editor
 
 	void EditorEntity::shutdown()
 	{
-		m_visible = true;
+		setVisible(true);
 		for (auto *entity : children())
 		{
 			entity->setVisible(true);
