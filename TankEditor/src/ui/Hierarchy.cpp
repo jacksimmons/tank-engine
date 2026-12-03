@@ -183,9 +183,13 @@ namespace Tank::Editor
 		if (!parent) return;
 
 		TE_INFO(std::format("Hierarchy: {} moves to sibling index {}, under {}", incoming->name(), nodeIndex, parent->name()));
-		// Try and update the parent. If parent has not changed, setParent will return false.
-		// If setParent returns false, we just need to set the sibling index as parent should already be `parent`.
-		if (!incoming->transform().setParent(parent, nodeIndex))
+		// If `incoming` is not already under `parent`, try to re-parent it (which can be refused).
+		// Otherwise, just reorder it.
+		if (incoming->transform().getParent() != parent)
+		{
+			incoming->transform().setParent(parent, nodeIndex);
+		}
+		else
 		{
 			size_t incomingIndex = (size_t)incoming->transform().getSiblingIndex();
 
@@ -209,9 +213,13 @@ namespace Tank::Editor
 
 		// The node was dropped here, move it to the end of `node`'s children.
 		TE_INFO(std::format("Hierarchy: {} moves to the end of {}'s children", incoming->name(), node->name()));
-		// Try and update the parent. If parent has not changed, setParent will return false.
-		// If setParent returns false, `incoming` is already a child of `node`, so just move it to the end.
-		if (!incoming->transform().setParent(node))
+		// If `incoming` is not already a child of `node`, try to re-parent it (which can be refused).
+		// Otherwise, just move it to the end. 
+		if (incoming->transform().getParent() != node)
+		{
+			incoming->transform().setParent(node);
+		}
+		else
 		{
 			incoming->transform().setSiblingIndex(node->transform().getChildCount() - 1);
 		}
@@ -223,8 +231,6 @@ namespace Tank::Editor
 		// Setup the Node payload created when dragging `node`.
 		if (ImGui::BeginDragDropSource())
 		{
-			TE_INFO(std::format("{} source", node->name()).c_str());
-
 			ImGui::SetDragDropPayload("HIERARCHY_NODE", &node, sizeof(GameEntity *));
 			ImGui::EndDragDropSource();
 		}
@@ -237,10 +243,16 @@ namespace Tank::Editor
 			{
 				GameEntity *incoming = *(GameEntity **)p->Data;
 				TE_INFO(std::format("Hierarchy: {} adopts {}", node->name(), incoming->name()));
-				// Try and update the parent. If parent has not changed, setParent will return false.
-				// If setParent returns false, `incoming` is already a child of `node`.
-				// In that case, just move `incoming` to the end of `node`'s children.
-				if (!incoming->transform().setParent(node)) incoming->transform().setSiblingIndex(node->transform().getChildCount() - 1);
+				// If `incoming` is not already a child of `node`, re-parent it (which can be refused).
+				// Otherwise, just move it to the end of `node`'s children.
+				if (incoming->transform().getParent() != node)
+				{
+					incoming->transform().setParent(node);
+				}
+				else
+				{
+					incoming->transform().setSiblingIndex(node->transform().getChildCount() - 1);
+				}
 			}
 			ImGui::EndDragDropTarget();
 		}

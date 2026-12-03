@@ -163,10 +163,16 @@ namespace Tank
 
 	bool TransformComponent::setParent(GameEntity *parent, std::optional<size_t> siblingIndex)
 	{
-		// Set the parent if it's different to our current one
-		if (parent == m_parent)
+		// Simple and obvious rejections
+		bool noChange = parent == m_parent;
+		bool isRoot = m_parent == nullptr;
+		bool newParentIsNull = parent == nullptr;
+		if (noChange || isRoot || newParentIsNull) return false;
+
+		// Reject a re-parent to ourselves or one of our descendants, it would form a loop
+		for (GameEntity *ancestor = parent; ancestor; ancestor = ancestor->transform().getParent())
 		{
-			return false;
+			if (ancestor == entity) return false;
 		}
 
 		std::unique_ptr<GameEntity> disownedEntity = std::move(parent->transform().disownChild(entity));

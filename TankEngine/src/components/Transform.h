@@ -51,11 +51,15 @@ namespace Tank
 		operator const glm::mat4() const { return toMatrix(); }
 
 		bool setParent(TransformComponent *parent, std::optional<size_t> siblingIndex);
-		/// @brief Sets the parent of this Node.
-		/// The parent controls ownership and this Node will be stored in parent's m_children.
+		/// @brief Sets the parent of this Entity.
+		/// The parent controls ownership and this Entity will be stored in parent's m_children.
 		/// @param parent 
 		/// @param siblingIndex If provided, gets added by insert rather than push_back.
-		/// @return Whether the operation was successful (parent changed).
+		/// @return Whether the parent changed.
+		/// False if `parent` is already the parent, or if the change is refused because:
+		/// - this Entity is the root, or
+		/// - `parent` is null, or
+		/// - `parent` is this Entity (itself) or one of its descendants (loop in tree)
 		bool setParent(GameEntity *parent, std::optional<size_t> siblingIndex = std::nullopt);
 		GameEntity *getParent() const noexcept { return m_parent; }
 
