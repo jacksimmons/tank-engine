@@ -104,8 +104,7 @@ namespace Tank
 
 			for (auto e : view)
 			{
-				GameEntity entity = { e, this };
-				const auto &collider = entity.getComponent<ColliderComponent>();
+				const auto &collider = view.get<ColliderComponent>(e);
 
 				// Check for collisions against all colliders
 				for (auto o : view)
@@ -113,12 +112,12 @@ namespace Tank
 					// Ignore interactions with self
 					if (e == o) continue;
 
-					GameEntity other = { o, this };
-					const auto &transform = other.getComponent<TransformComponent>();
+					const auto &transform = m_registry.get<TransformComponent>(o);
 
 					if (collider.shape->contains(transform.translation))
 					{
-						TE_CORE_INFO(std::format("Collision: Offender {}, Recipient {}", entity.name(), other.name()));
+						TE_CORE_INFO(std::format("Collision: Offender {}, Recipient {}",
+							m_registry.get<NameComponent>(e).Name, m_registry.get<NameComponent>(o).Name));
 					}
 				}
 			}
