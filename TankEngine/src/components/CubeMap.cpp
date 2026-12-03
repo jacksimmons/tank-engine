@@ -41,7 +41,6 @@ namespace Tank
 	void CubeMapComponent::setTexPaths(const std::array<Resource, 6> &texPaths)
 	{
 		m_texturePaths = texPaths;
-		const Shader &shader = shader;
 
 		shader.use();
 		{
