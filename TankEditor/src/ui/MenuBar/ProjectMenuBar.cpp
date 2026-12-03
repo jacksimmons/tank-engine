@@ -114,31 +114,39 @@ namespace Tank::Editor
 
 	void ProjectMenuBar_::drawView()
 	{
-		auto &root = m_editor.getProjRoot()->transform();
-
+		TransformComponent *root;
+		if (GameEntity *rootEntity = m_editor.getProjRoot())
+		{
+			root = &rootEntity->transform();
+		}
+		else
+		{
+			return;
+		}
+		
 		if (spawnerMenuItem("Hierarchy"))
 		{
-			root.addChild(m_editor.getProjScene().createEditorEntity<Hierarchy>("Hierarchy"));
+			root->addChild(m_editor.getProjScene().createEditorEntity<Hierarchy>("Hierarchy"));
 		}
 
 		if (spawnerMenuItem("Inspector"))
 		{
-			root.addChild(m_editor.getProjScene().createEditorEntity<Inspector_>("Inspector"));
+			root->addChild(m_editor.getProjScene().createEditorEntity<Inspector_>("Inspector"));
 		}
 
 		if (spawnerMenuItem("SceneView"))
 		{
-			//root.addChild(std::unique_ptr<SceneView_>(new SceneView_()));
+			//root->addChild(std::unique_ptr<SceneView_>(new SceneView_()));
 		}
 
 		if (spawnerMenuItem("Console"))
 		{
-			root.addChild(m_editor.getProjScene().createEditorEntity<Console_>("Console"));
+			root->addChild(m_editor.getProjScene().createEditorEntity<Console_>("Console"));
 		}
 
 		if (spawnerMenuItem("Profiler"))
 		{
-			root.addChild(m_editor.getProjScene().createEditorEntity<Profiler_>("Profiler"));
+			root->addChild(m_editor.getProjScene().createEditorEntity<Profiler_>("Profiler"));
 		}
 	}
 
