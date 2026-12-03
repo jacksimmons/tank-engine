@@ -67,6 +67,8 @@ namespace Tank::Editor
 		// Base case.
 		if (!node) return;
 
+		int nodeCount = *count;
+
 		size_t childCount = node->transform().getChildCount();
 
 		// Determine if leaf node.
@@ -108,6 +110,11 @@ namespace Tank::Editor
 			{
 				drawTreeNode(node->transform().getChild(i), &(++(*count)));
 			}
+
+			if (node->transform().getChildCount() > 0)
+			{
+				drawEndSeparator(node, nodeCount);
+			}
 		}
 
 	cleanup:
@@ -119,23 +126,24 @@ namespace Tank::Editor
 	}
 
 
-	void Hierarchy::drawSiblingSeparator(GameEntity *node, int count)
+	GameEntity *Hierarchy::separatorDropTarget(float minX, float gapBottomY, const std::string &id)
 	{
-		// The spacing above the node's row acts as the drag and drop target
-		// for re-ordering.
+		// The separator spans the gap above `gapBottomY`, from `minX` to the right edge of the window.
+		// ImGui picks the smallest rect, when resolving overlapping drop targets.
+		// The more indented separator is always the smaller rect.
 		float gap = ImGui::GetStyle().ItemSpacing.y;
-		ImRect rowRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+		float maxX = ImGui::GetCurrentWindow()->WorkRect.Max.x;
+
 		ImRect stripRect(
 			// y: Start at the top of the gap
-			ImVec2(rowRect.Min.x, rowRect.Min.y - gap),
-			// y: Extend to fill the gap
-			ImVec2(rowRect.Max.x, rowRect.Min.y)
+			ImVec2(minX, gapBottomY - gap),
+			// y: Extend downward to fill the gap
+			ImVec2(maxX, gapBottomY)
 		);
-		ImGuiID stripId = ImGui::GetID(("##HIERARCHY_SEPARATOR" + std::to_string(count)).c_str());
-		if (ImGui::BeginDragDropTargetCustom(stripRect, stripId))
-		{
-			bool unstable = false;
 
+		GameEntity *dropped = nullptr;
+		if (ImGui::BeginDragDropTargetCustom(stripRect, ImGui::GetID(id.c_str())))
+		{
 			// Draw an insertion line in the middle of the gap instead of the default highlight box, which would overlap
 			// the neighbouring rows.
 			const ImGuiPayload *p = ImGui::AcceptDragDropPayload(
@@ -144,41 +152,65 @@ namespace Tank::Editor
 			);
 			if (p)
 			{
-				float lineY = rowRect.Min.y - gap * 0.5f;
+				float lineY = gapBottomY - gap * 0.5f;
 				ImGui::GetWindowDrawList()->AddLine(
-					ImVec2(rowRect.Min.x, lineY),
-					ImVec2(rowRect.Max.x, lineY),
+					ImVec2(minX, lineY),
+					ImVec2(maxX, lineY),
 					ImGui::GetColorU32(ImGuiCol_DragDropTarget),
 					2.0f
 				);
-			}
 
-			// If the node is dropped here, move it before `node`.
-			if (p && p->IsDelivery())
-			{
-				GameEntity *incoming = *(GameEntity **)p->Data;
-				size_t nodeIndex = (size_t)node->transform().getSiblingIndex();
-				GameEntity *parent = node->transform().getParent();
-
-				TE_INFO(std::format("Hierarchy: {} moves to sibling index {}, under {}", incoming->name(), nodeIndex, parent->name()));
-				// Try and update the parent. If parent has not changed, setParent will return false.
-				// If setParent returns false, we just need to set the sibling index as parent should already be `parent`.
-				if (!incoming->transform().setParent(parent, nodeIndex))
-				{
-					size_t incomingIndex = (size_t)incoming->transform().getSiblingIndex();
-
-					// If we are increasing `incoming`'s index, we need to subtract 1 from the index supplied.
-					// Moving `incomingIndex` to `nodeIndex` would put it *ahead* of `node` (only in this case).
-					if (incomingIndex < nodeIndex)
-						incoming->transform().setSiblingIndex(nodeIndex - 1);
-					else
-						incoming->transform().setSiblingIndex(nodeIndex);
-				}
-				unstable = true;
+				if (p->IsDelivery()) dropped = *(GameEntity **)p->Data;
 			}
 			ImGui::EndDragDropTarget();
+		}
+		return dropped;
+	}
 
-			if (unstable) return;
+
+	void Hierarchy::drawSiblingSeparator(GameEntity *node, int count)
+	{
+		// The spacing above the node's row acts as the drag and drop target for re-ordering.
+		ImVec2 rowMin = ImGui::GetItemRectMin();
+		GameEntity *incoming = separatorDropTarget(rowMin.x, rowMin.y, "##HIERARCHY_SEPARATOR" + std::to_string(count));
+		if (!incoming) return;
+
+		// The node was dropped here, move it before `node`.
+		size_t nodeIndex = (size_t)node->transform().getSiblingIndex();
+		GameEntity *parent = node->transform().getParent();
+
+		TE_INFO(std::format("Hierarchy: {} moves to sibling index {}, under {}", incoming->name(), nodeIndex, parent->name()));
+		// Try and update the parent. If parent has not changed, setParent will return false.
+		// If setParent returns false, we just need to set the sibling index as parent should already be `parent`.
+		if (!incoming->transform().setParent(parent, nodeIndex))
+		{
+			size_t incomingIndex = (size_t)incoming->transform().getSiblingIndex();
+
+			// If we are increasing `incoming`'s index, we need to subtract 1 from the index supplied.
+			// Moving `incomingIndex` to `nodeIndex` would put it *ahead* of `node` (only in this case).
+			if (incomingIndex < nodeIndex)
+				incoming->transform().setSiblingIndex(nodeIndex - 1);
+			else
+				incoming->transform().setSiblingIndex(nodeIndex);
+		}
+	}
+
+
+	void Hierarchy::drawEndSeparator(GameEntity *node, int count)
+	{
+		// The ImGui cursor (current output position) is just below the gap that follows the last rendered descendant
+		// of `node`, and is indented to the `node` child level.
+		ImVec2 cursor = ImGui::GetCursorScreenPos();
+		GameEntity *incoming = separatorDropTarget(cursor.x, cursor.y, "##HIERARCHY_END_SEPARATOR" + std::to_string(count));
+		if (!incoming) return;
+
+		// The node was dropped here, move it to the end of `node`'s children.
+		TE_INFO(std::format("Hierarchy: {} moves to the end of {}'s children", incoming->name(), node->name()));
+		// Try and update the parent. If parent has not changed, setParent will return false.
+		// If setParent returns false, `incoming` is already a child of `node`, so just move it to the end.
+		if (!incoming->transform().setParent(node))
+		{
+			incoming->transform().setSiblingIndex(node->transform().getChildCount() - 1);
 		}
 	}
 

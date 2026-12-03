@@ -19,16 +19,25 @@ namespace Tank::Editor
 		bool m_showEditorHierarchy;
 
 		// Methods
-		/// <summary>
-		/// Draws a tree node for the node provided, then calls itself for each
+		/// @brief Draws a tree node for the node provided, then calls itself for each
 		/// of its children. Draws a leaf instead if no children.
-		/// </summary>
 		void drawTreeNode(GameEntity *node, int *count);
 
-		/// @brief Creates a sibling separator over the top strip of the last drawn
-		/// row (`node`), which acts as a drag-drop target for nodes. When a node is
+		/// @brief Creates a sibling separator over the item-spacing gap above the last
+		/// drawn row (`node`), which acts as a drag-drop target for nodes. When a node is
 		/// dropped onto this, it becomes the preceding sibling of `node`.
 		void drawSiblingSeparator(GameEntity *node, int count);
+
+		/// @brief Creates a separator below the last visible descendant of
+		/// `node`, at the indentation of its children. When a node is dropped
+		/// onto this, it becomes the last child of `node`.
+		void drawEndSeparator(GameEntity *node, int count);
+
+		/// @brief Creates a separator drag-drop target over the item-spacing gap
+		/// whose bottom edge is at `gapBottomY`, from `minX` to the window's right
+		/// edge, and draws an insertion line while a node hovers over it.
+		/// @return The node dropped onto the separator this frame, or nullptr.
+		GameEntity *separatorDropTarget(float minX, float gapBottomY, const std::string &id);
 
 		void handleDragDrop(GameEntity *node);
 
