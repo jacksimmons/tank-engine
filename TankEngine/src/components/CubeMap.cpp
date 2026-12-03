@@ -23,7 +23,7 @@ namespace Tank
 
 
 	CubeMapComponent::CubeMapComponent(const std::array<Resource, 6> &texturePaths)
-		: shader({}, CubeMapData::s_defaultSources)
+		: shader(CubeMapData::s_defaultSources)
 	{
 		glGenVertexArrays(1, &m_vao);
 		glGenBuffers(1, &m_vbo);

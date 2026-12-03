@@ -18,7 +18,7 @@
 namespace Tank
 {
 	ModelComponent::ModelComponent(const Resource &modelPath)
-		: IMeshContainer(), shader({}, {})
+		: IMeshContainer(), shader(ShaderSources{})
 	{
 		setModelPath(modelPath);
 		cullFace = GL_BACK;
@@ -26,7 +26,7 @@ namespace Tank
 
 
 	ModelComponent::ModelComponent(const ModelComponent &other)
-		: IMeshContainer(), shader(other.shader)
+		: IMeshContainer(), shader(other.shader.getShaderSources())
 	{
 		setModelPath(other.m_modelPath);
 		cullFace = other.cullFace;

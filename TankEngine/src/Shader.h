@@ -18,7 +18,6 @@ namespace Tank
 	{
 	public:
 		static json serialise(const Shader &shader);
-		static Shader *deserialise(const json &serialised);
 	private:
 		unsigned m_id;
 		ShaderSources m_sources;
@@ -26,8 +25,21 @@ namespace Tank
 		int getLoc(const std::string &name) const;
 
 	public:
-		Shader(std::optional<unsigned> id, const ShaderSources &sources);
-		Shader(const Shader &shader) = default;
+		/// <summary>
+		/// Creates a new GL program from the given sources.
+		/// The Shader owns the program, and deletes it when destroyed.
+		/// 
+		/// Explicit stops a shader from being implicitly constructed,
+		/// e.g. sprite.shader = sprite.shader.getShaderSources();
+		/// </summary
+		explicit Shader(const ShaderSources &sources);
+
+		// Move-only: A copy would result in a shared GL program, which would be weird.
+		// Any move-constructed shader has program ID 0 (No program).
+		Shader(const Shader &) = delete;
+		Shader &operator=(const Shader &) = delete;
+		Shader(Shader &&other) noexcept;
+		Shader &operator=(Shader &&other) noexcept;
 		~Shader();
 
 

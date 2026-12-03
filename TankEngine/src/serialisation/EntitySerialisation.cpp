@@ -185,7 +185,7 @@ namespace Tank
 			json spriteData = componentData["Sprite"];
 
 			SpriteComponent &sprite = outEntity.addComponent<SpriteComponent>();
-			sprite.shader = Shader{ {}, ShaderSources::deserialise(spriteData["shader"]) };
+			sprite.shader = Shader{ ShaderSources::deserialise(spriteData["shader"]) };
 			sprite.setTexPath(Res::decode(spriteData["texPath"]));
 		}
 
@@ -194,7 +194,7 @@ namespace Tank
 			json modelData = componentData["Model"];
 
 			ModelComponent &model = outEntity.addComponent<ModelComponent>();
-			model.shader = Shader{ {}, ShaderSources::deserialise(modelData["shader"]) };
+			model.shader = Shader{ ShaderSources::deserialise(modelData["shader"]) };
 			model.setModelPath(Resource::decode(modelData["modelPath"]));
 			model.cullFace = modelData["cullFace"];
 
@@ -206,7 +206,7 @@ namespace Tank
 			json cubeMapData = componentData["CubeMap"];
 
 			CubeMapComponent &cubeMap = outEntity.addComponent<CubeMapComponent>();
-			cubeMap.shader = { {}, ShaderSources::deserialise(cubeMapData["shader"]) };
+			cubeMap.shader = Shader{ ShaderSources::deserialise(cubeMapData["shader"]) };
 
 			std::array<Res, 6> decodedPaths;
 			for (int i = 0; i < 6; i++)

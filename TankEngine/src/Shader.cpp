@@ -6,24 +6,14 @@ namespace Tank
 {
 	json Shader::serialise(const Shader &shader)
 	{
-		json serialised = ShaderSources::serialise(shader.m_sources);
-		serialised["id"] = shader.m_id;
-		return serialised;
+		// GL program ID is not useful outside of runtime, so just serialise the sources.
+		return ShaderSources::serialise(shader.m_sources);
 	}
 
 
-	Shader *Shader::deserialise(const json &serialised)
+	Shader::Shader(const ShaderSources &sources) : m_sources(sources)
 	{
-		return new Shader(serialised["id"], ShaderSources::deserialise(serialised));
-	}
-
-
-	Shader::Shader(std::optional<unsigned> id, const ShaderSources &sources) : m_sources(sources)
-	{
-		if (id.has_value())
-			m_id = id.value();
-		else
-			m_id = glCreateProgram();
+		m_id = glCreateProgram();
 
 		if (!attachShader(m_id, m_sources.vertex))
 			TE_CORE_ERROR(std::format("Failed to load vertex source: {}", sources.vertex.location.encode()));
@@ -36,9 +26,29 @@ namespace Tank
 	}
 
 
+	Shader::Shader(Shader &&other) noexcept
+		// Take ownership of the moved-from shader's program.
+		: m_id(std::exchange(other.m_id, 0)), m_sources(other.m_sources)
+	{
+	}
+
+
+	Shader &Shader::operator=(Shader &&other) noexcept
+	{
+		if (this != &other)
+		{
+			// Release our program, then take ownership of other's program.
+			if (m_id != 0) glDeleteProgram(m_id);
+			m_id = std::exchange(other.m_id, 0);
+			m_sources = other.m_sources;
+		}
+		return *this;
+	}
+
+
 	Shader::~Shader()
 	{
-		glDeleteProgram(m_id);
+		if (m_id != 0) glDeleteProgram(m_id);
 	}
 
 

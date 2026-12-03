@@ -79,7 +79,7 @@ namespace Tank::Editor
 
 		if (copy != sources)
 		{
-			onModified(Shader(shader.getID(), copy));
+			onModified(Shader(copy));
 		}
 	}
 }

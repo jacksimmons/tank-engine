@@ -11,7 +11,7 @@
 namespace Tank
 {
 	SpriteComponent::SpriteComponent(const Resource &texPath)
-		: IMeshContainer(), shader({}, {})
+		: IMeshContainer(), shader(ShaderSources{})
 	{
 		setTexPath(texPath);
 	}
