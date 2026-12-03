@@ -8,23 +8,27 @@ namespace Tank
 	{
 		std::error_code ec;
 
-		// Invalid src -> error
-		if (!fs::is_directory(src))
+		// Invalid src -> error (checked first, so nothing is created at dest)
+		if (!fs::is_directory(src, ec) || ec)
 		{
-			ec = std::make_error_code(std::errc::not_a_directory);
+			if (!ec) ec = std::make_error_code(std::errc::not_a_directory);
+			TE_CORE_ERROR(std::format("\"{}\" (Copying from path {} to {})", ec.message(), src.string(), dest.string()));
+			return ec;
 		}
 
-		// No dest -> try making dest
-		if (!fs::exists(dest))
+		// No dest -> try making dest. Each step checks its own error code, since
+		// std::filesystem functions reset `ec` on success, which would hide an earlier failure.
+		if (!fs::exists(dest, ec) || ec)
 		{
 			fs::create_directories(dest, ec);
+			if (ec)
+			{
+				TE_CORE_ERROR(std::format("\"{}\" (Creating directory {})", ec.message(), dest.string()));
+				return ec;
+			}
 		}
 
-		// No errors so far -> try copying
-		if (!ec)
-		{
-			fs::copy(src, dest, opts, ec);
-		}
+		fs::copy(src, dest, opts, ec);
 
 		// Output and return any error codes
 		if (ec)

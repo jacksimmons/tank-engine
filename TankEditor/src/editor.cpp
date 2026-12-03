@@ -151,14 +151,15 @@ namespace Tank::Editor
 	// `uiStep` runs inside that frame, so the UI roots are updated here.
 	void EditorApp::uiStep()
 	{
+		// Update the UI root entities
 		if (m_initUI)
 		{
-			m_initUI->update();
+			m_initUI->root()->update();
 		}
 
 		if (m_projectUI)
 		{
-			m_projectUI->update();
+			m_projectUI->root()->update();
 		}
 	}
 
