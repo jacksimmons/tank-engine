@@ -179,6 +179,9 @@ namespace Tank::Editor
 		size_t nodeIndex = (size_t)node->transform().getSiblingIndex();
 		GameEntity *parent = node->transform().getParent();
 
+		// `node` is the root, which cannot have siblings.
+		if (!parent) return;
+
 		TE_INFO(std::format("Hierarchy: {} moves to sibling index {}, under {}", incoming->name(), nodeIndex, parent->name()));
 		// Try and update the parent. If parent has not changed, setParent will return false.
 		// If setParent returns false, we just need to set the sibling index as parent should already be `parent`.
