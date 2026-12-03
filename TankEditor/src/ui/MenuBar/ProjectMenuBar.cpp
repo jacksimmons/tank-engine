@@ -104,7 +104,7 @@ namespace Tank::Editor
 		// If we did anything that would corrupt the inspector's inspected node, reset the inspector.
 		if (resetInspector)
 		{
-			Inspector_ *inspector = dynamic_cast<Inspector_ *>(m_editor.getProjScene().transform().getChild("Inspector"));
+			Inspector_ *inspector = dynamic_cast<Inspector_ *>(m_editor.getProjRoot()->transform().getChild("Inspector"));
 			assert(inspector != nullptr);
 
 			inspector->m_selectedEntity = nullptr;
@@ -114,7 +114,7 @@ namespace Tank::Editor
 
 	void ProjectMenuBar_::drawView()
 	{
-		auto &root = m_editor.getProjRoot().transform();
+		auto &root = m_editor.getProjRoot()->transform();
 
 		if (spawnerMenuItem("Hierarchy"))
 		{
@@ -145,6 +145,6 @@ namespace Tank::Editor
 
 	bool ProjectMenuBar_::spawnerMenuItem(const std::string& nodeName)
 	{
-		return ImGui::MenuItem(nodeName.c_str(), 0, false, !m_editor.getProjRoot().transform().getChild(nodeName));
+		return ImGui::MenuItem(nodeName.c_str(), 0, false, !m_editor.getProjRoot()->transform().getChild(nodeName));
 	}
 }

@@ -42,7 +42,8 @@ namespace Tank
 
 	std::unique_ptr<GameEntity> Scene::createEntity()
 	{
-		auto entity = std::make_unique<GameEntity>(m_registry.create(), this);
+		// std::make_unique cannot access the protected constructor.
+		auto entity = std::unique_ptr<GameEntity>(new GameEntity(m_registry.create(), this));
 
 		attachBaseComponents(*entity);
 
