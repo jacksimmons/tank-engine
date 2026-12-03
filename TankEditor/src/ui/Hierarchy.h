@@ -25,10 +25,10 @@ namespace Tank::Editor
 		/// </summary>
 		void drawTreeNode(GameEntity *node, int *count);
 
-		/// @brief Draws a sibling separator, which acts as a drag-drop target
-		/// for nodes. When a node is dropped onto this, it becomes the preceding
-		/// sibling to the node after the separator.
-		void drawSiblingSeparator(GameEntity *node);
+		/// @brief Creates a sibling separator over the top strip of the last drawn
+		/// row (`node`), which acts as a drag-drop target for nodes. When a node is
+		/// dropped onto this, it becomes the preceding sibling of `node`.
+		void drawSiblingSeparator(GameEntity *node, int count);
 
 		void handleDragDrop(GameEntity *node);
 

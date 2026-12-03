@@ -1,5 +1,6 @@
 #include <typeinfo>
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <events/EventManager.h>
 #include <events/EditorEventID.h>
 #include <components/Components.h>
@@ -79,10 +80,10 @@ namespace Tank::Editor
 		if (!node->isEnabled()) nodeNameCol = Colour::DISABLED;
 		if (node->isEditorControlled()) nodeNameCol = Colour::ERR;
 
-		drawSiblingSeparator(node);
 		ImGui::PushStyleColor(ImGuiCol_Text, nodeNameCol);
 		bool nodeExpanded = ImGui::TreeNodeEx((node->name() + "##" + std::to_string(*count)).c_str(), flags);
 		ImGui::PopStyleColor();
+		drawSiblingSeparator(node, *count);
 
 		// Set the inspected node if necessary: If clicking the non-arrow part of the tree-node, and once the
 		// click is complete, and if the tree-node's corresponding node differs from the inspected node.
@@ -118,15 +119,42 @@ namespace Tank::Editor
 	}
 
 
-	void Hierarchy::drawSiblingSeparator(GameEntity *node)
+	void Hierarchy::drawSiblingSeparator(GameEntity *node, int count)
 	{
-		ImGui::InvisibleButton("##HIERARCHY_SEPARATOR", ImVec2(100, 5));
-		if (ImGui::BeginDragDropTarget())
+		// The spacing above the node's row acts as the drag and drop target
+		// for re-ordering.
+		float gap = ImGui::GetStyle().ItemSpacing.y;
+		ImRect rowRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+		ImRect stripRect(
+			// y: Start at the top of the gap
+			ImVec2(rowRect.Min.x, rowRect.Min.y - gap),
+			// y: Extend to fill the gap
+			ImVec2(rowRect.Max.x, rowRect.Min.y)
+		);
+		ImGuiID stripId = ImGui::GetID(("##HIERARCHY_SEPARATOR" + std::to_string(count)).c_str());
+		if (ImGui::BeginDragDropTargetCustom(stripRect, stripId))
 		{
 			bool unstable = false;
 
-			// If the node is hovering over this button, move it after `node`.
-			if (const ImGuiPayload *p = ImGui::AcceptDragDropPayload("HIERARCHY_NODE"))
+			// Draw an insertion line in the middle of the gap instead of the default highlight box, which would overlap
+			// the neighbouring rows.
+			const ImGuiPayload *p = ImGui::AcceptDragDropPayload(
+				"HIERARCHY_NODE",
+				ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect
+			);
+			if (p)
+			{
+				float lineY = rowRect.Min.y - gap * 0.5f;
+				ImGui::GetWindowDrawList()->AddLine(
+					ImVec2(rowRect.Min.x, lineY),
+					ImVec2(rowRect.Max.x, lineY),
+					ImGui::GetColorU32(ImGuiCol_DragDropTarget),
+					2.0f
+				);
+			}
+
+			// If the node is dropped here, move it before `node`.
+			if (p && p->IsDelivery())
 			{
 				GameEntity *incoming = *(GameEntity **)p->Data;
 				size_t nodeIndex = (size_t)node->transform().getSiblingIndex();
