@@ -14,7 +14,6 @@ project "TankEditor"
 	PrjObjAndTargetDir()
 
 	defines {
-		"TANK_WKS=\"" .. wks .. "\"",
 		"GLM_ENABLE_EXPERIMENTAL",
 		"FMT_UNICODE=0",
 		"GLAD_GLAPI_EXPORT",
@@ -68,9 +67,12 @@ project "TankEditor"
 	LinkGLFW(_ACTION)
 	LinkAssimp(wks .. "lib", binDir)
 
+	-- Bundle the demo project (template for New Project / New Scene) next to the executable
+	PostCopyDirContents(wks .. "demo-project", binDir .. "/demo-project")
+
 	-- PCH
 	pchheader "tepch.h"
-	pchsource "src/Editor.cpp"
+	pchsource "src/editor.cpp"
 	filter { "action:vs*" }
 		buildoptions { "/FI tepch.h" }
 

@@ -8,4 +8,9 @@ namespace Tank::Dir
 		const fs::path& to,
 		fs::copy_options opts = fs::copy_options::none
 	) noexcept;
+
+	// @brief
+	// Returns the directory containing the running executable,
+	// or an empty path if it cannot be determined.
+	TANK_API fs::path getExecutableDir() noexcept;
 }

@@ -13,11 +13,14 @@ namespace Tank::Editor
     {
         if (ImGui::Button("New Project"))
         {
-            fs::path demoDir = fs::path{ "demo-project" };
+            fs::path demoDir = Dir::getExecutableDir() / "demo-project";
             fs::path projectDir = FileDialog::open(FileDialog::Target::Directory);
             if (projectDir == "") return;
-            
-            Dir::tryCopy(demoDir, projectDir, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+
+            if (Dir::tryCopy(demoDir, projectDir, fs::copy_options::recursive | fs::copy_options::overwrite_existing))
+            {
+                return;
+            }
 
             m_loadProject(projectDir);
         }

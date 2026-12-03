@@ -1,6 +1,12 @@
 #include <Log.h>
 #include "Dir.h"
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
 
 namespace Tank
 {
@@ -38,5 +44,28 @@ namespace Tank
 		}
 
 		return {};
+	}
+
+	fs::path Dir::getExecutableDir() noexcept
+	{
+#ifdef _WIN32
+		std::wstring buf(MAX_PATH, L'\0');
+		while (true)
+		{
+			DWORD len = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
+			if (len == 0) return {};
+			// If `buf` is at least `len` (length of the executable path excluding \0),
+			// Plus 1 for the null terminator, then the file name fitted, and so break.
+			if (len <= buf.size() - 1) { buf.resize(len); break; }
+			// Double `buf` size and repeat until the above condition is true.
+			buf.resize(buf.size() * 2);
+		}
+		return fs::path(buf).parent_path();
+#else
+		std::error_code ec;
+		fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+		if (ec) return {};
+		return exe.parent_path();
+#endif
 	}
 }

@@ -18,6 +18,24 @@ function PostCopyDir(src, dest)
 end
 
 
+-- Adds a postbuildcommand to copy the contents of directory `src` into `dest`,
+-- so `dest` mirrors `src` on every OS.
+-- Note: ({COPYDIR} alone nests `src` inside `dest` on Linux, since `cp -r`
+-- copies into an existing directory.)
+function PostCopyDirContents(src, dest)
+	PostMakeDirectory(dest)
+	if os_type.windows() then
+		postbuildcommands {
+			"{COPYDIR} %[" .. src .. "] %[" .. dest .. "]"
+		}
+	else
+		postbuildcommands {
+			"cp -rf %[" .. src .. "]/. %[" .. dest .. "]"
+		}
+	end
+end
+
+
 function PostCopyFile(filename, srcdir, destdir, staticLib, sharedLib)
 	PostMakeDirectory(destdir)
 

@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 #include "imgui.h"
 #include <fs/File.h>
+#include <fs/Dir.h>
 #include <scene/Entity.h>
 #include <scene/Scene.h>
 #include <ui/FileDialog.h>
@@ -47,7 +48,7 @@ namespace Tank::Editor
 			// Copy demo scene to the selected path
 			TE_INFO(std::format("New scene > {}", scenePath.string()));
 			File::tryCopy(
-				fs::absolute(fs::path(TANK_WKS)) / "demo-project" / "assets" / "scene.json",
+				Dir::getExecutableDir() / "demo-project" / "assets" / "scene.json",
 				scenePath,
 				fs::copy_options::overwrite_existing
 			);
