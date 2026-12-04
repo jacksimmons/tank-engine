@@ -75,6 +75,7 @@ namespace Tank::Editor
 		if (!geomLoc.empty())
 		{
 			copy.geometry.location = Res::decode(geomLoc);
+			copy.geometry.enabled = true;
 		}
 
 		if (copy != sources)

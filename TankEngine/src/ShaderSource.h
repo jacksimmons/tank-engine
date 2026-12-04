@@ -24,7 +24,10 @@ namespace Tank
 			ShaderSources ss;
 			ss.vertex.location = Res::decode(j["vert"]);
 			ss.fragment.location = Res::decode(j["frag"]);
-			ss.geometry.location = Res::decode(j["geom"]);
+			// Geometry shaders are optional; an empty path means there isn't one.
+			const std::string geom = j["geom"];
+			ss.geometry.location = Res::decode(geom);
+			ss.geometry.enabled = !geom.empty();
 			return ss;
 		}
 
