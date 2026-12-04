@@ -15,12 +15,20 @@ jobs:
           submodules: 'true'
           # token: ${{ secrets.PAT_TOKEN }}
 
+      # Projects are built through the solution, as post-build steps (copying the engine DLLs next to the executable)
+      # use $(SolutionDir).
       - name: Test
         run: |
-          ./vs_build.bat
+          ./premake/premake5.exe vs2022
           more TankEngine.sln
-          msbuild TankEditor/TankEditor.vcxproj /p:Platform=x64
-          msbuild TankPlayer/TankPlayer.vcxproj /p:Platform=x64
+          msbuild TankEngine.sln /t:TankEditor /p:Platform=x64
+          msbuild TankEngine.sln /t:TankPlayer /p:Platform=x64
+
+      - name: Build Unit Tests
+        run: msbuild TankEngine.sln /t:TankTests /p:Configuration=Debug /p:Platform=x64
+
+      - name: Run Unit Tests
+        run: ./Builds/bin/TankTests/debug/TankTests.exe
 
   build-on-ubuntu:
     runs-on: ubuntu-latest
@@ -44,3 +52,11 @@ jobs:
       - name: Test Player build
         run: |
           python3 build.py gmake TankPlayer
+
+      - name: Build Unit Tests
+        run: |
+          python3 build.py gmake TankTests
+
+      - name: Run Unit Tests
+        run: |
+          ./Builds/bin/TankTests/debug/TankTests
