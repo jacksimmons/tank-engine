@@ -40,7 +40,6 @@ namespace Tank::Editor
 			auto cam = Tank::Scene::s_activeScene->activeCamera;
 			if (cam != nullptr)
 			{
-				glm::mat4 worldMatrix = worldMatrix;
 				cam->camera.setPosition(Tank::mat4::getTranslation(worldMatrix));
 				cam->camera.setRotation(Tank::mat4::getRotation(worldMatrix));
 			}

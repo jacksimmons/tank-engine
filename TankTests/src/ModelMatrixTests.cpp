@@ -82,6 +82,15 @@ namespace
 
 TEST_SUITE("TransformComponent::toMatrix")
 {
+	TEST_CASE("Is set to identity for a new entity, and the scene root")
+	{
+		// Deliberately not using ModelMatrixFixture, which would set the root's transform itself.
+		Scene scene;
+		std::unique_ptr<GameEntity> entity = scene.createEntity();
+		ModelMatrixFixture::checkMat4((glm::mat4)scene.root()->transform(), glm::identity<glm::mat4>());
+		ModelMatrixFixture::checkMat4((glm::mat4)entity->transform(), glm::identity<glm::mat4>());
+	}
+
 	TEST_CASE_FIXTURE(ModelMatrixFixture, "Checks origin in model space is only modified by translation")
 	{
 		GameEntity *entity = addChildTo(root());
