@@ -11,7 +11,8 @@ namespace Tank
 			glm::vec3 _;
 			glm::vec4 __;
 			glm::quat rot;
-			glm::decompose(mat, _, rot, _, _, __);
+			// Decomposition fails for degenerate matrices (e.g. zero scale)
+			if (!glm::decompose(mat, _, rot, _, _, __)) return glm::identity<glm::quat>();
 			return rot;
 		}
 

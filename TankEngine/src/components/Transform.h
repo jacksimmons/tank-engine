@@ -32,9 +32,12 @@ namespace Tank
 			return model;
 		}
 	public:
-		glm::vec3 translation;
-		glm::quat rotation;
-		glm::vec3 scale;
+		// Default to the identity transform.
+		// Entities which aren't deserialised (e.g. the scene root) would otherwise start
+		// uninitialised.
+		glm::vec3 translation = glm::vec3(0.0f);
+		glm::quat rotation = glm::identity<glm::quat>();
+		glm::vec3 scale = glm::vec3(1.0f);
 
 		GameEntity *entity;
 
