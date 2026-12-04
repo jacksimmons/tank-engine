@@ -1,6 +1,8 @@
 #include <format>
+#include <limits>
 #include <glad/glad.h>
 #include <glm/gtc/matrix_inverse.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
@@ -40,15 +42,34 @@ namespace Tank
 	}
 
 
+	namespace
+	{
+		/// @brief Converts an assimp matrix (row-major) to a glm matrix (column-major).
+		glm::mat4 toGlm(const aiMatrix4x4 &m)
+		{
+			return glm::transpose(glm::make_mat4(&m.a1));
+		}
+	}
+
+
+	/// @brief Vertex data for a mesh.
+	struct ModelComponent::MeshData
+	{
+		std::vector<Vertex> vertices;
+		std::vector<unsigned> indices;
+		std::vector<std::shared_ptr<Texture>> textures;
+	};
+
+
 	void ModelComponent::process()
 	{
+		m_meshes.clear();
+		m_centre = glm::vec3(0.0f);
+
 		std::string modelPath = m_modelPath.resolvePathStr();
 
 		// Replace all backslashes with forward slashes (for assimp)
 		std::replace(modelPath.begin(), modelPath.end(), '\\', '/');
-
-		// Find the last forward slash, to distinguish between directory and filename
-		size_t indexOfLastSlash = modelPath.find_last_of("/");
 
 		Assimp::Importer importer;
 		const aiScene *scene = importer.ReadFile(modelPath, aiProcess_Triangulate | aiProcess_FlipUVs);
@@ -59,39 +80,73 @@ namespace Tank
 			return;
 		}
 
-		processNode(scene->mRootNode, scene);
+		std::vector<MeshData> meshData;
+		processNode(scene->mRootNode, scene, glm::identity<glm::mat4>(), meshData);
+
+		// Recentre the model about the centre of its bounding box.
+		// This is so scaling and rotation happens about the model's visual centre,
+		// not the model's origin.
+		glm::vec3 min(std::numeric_limits<float>::max());
+		glm::vec3 max(std::numeric_limits<float>::lowest());
+		bool hasVertices = false;
+		for (const MeshData &data : meshData)
+		{
+			for (const Vertex &vert : data.vertices)
+			{
+				min = glm::min(min, vert.position);
+				max = glm::max(max, vert.position);
+				hasVertices = true;
+			}
+		}
+		if (hasVertices) m_centre = (min + max) * 0.5f;
+		for (MeshData &data : meshData)
+		{
+			for (Vertex &vert : data.vertices)
+			{
+				vert.position -= m_centre;
+			}
+			m_meshes.push_back(std::make_unique<Mesh>(data.vertices, data.indices, data.textures));
+		}
 	}
 
 
-	void ModelComponent::processNode(aiNode *node, const aiScene *scene)
+	void ModelComponent::processNode(aiNode *node, const aiScene *scene, const glm::mat4 &parentTransform, std::vector<MeshData> &outMeshes)
 	{
+		// Node transforms are relative to the parent node.
+		const glm::mat4 transform = parentTransform * toGlm(node->mTransformation);
+
 		// Process all of node's meshes
 		for (unsigned i = 0; i < node->mNumMeshes; i++)
 		{
 			aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
-			m_meshes.push_back(std::move(processMesh(mesh, scene)));
+			outMeshes.push_back(processMesh(mesh, scene, transform));
 		}
 
 		// Recurse on child meshes
 		for (unsigned i = 0; i < node->mNumChildren; i++)
 		{
-			processNode(node->mChildren[i], scene);
+			processNode(node->mChildren[i], scene, transform, outMeshes);
 		}
 	}
 
 
-	std::unique_ptr<Mesh> ModelComponent::processMesh(aiMesh *mesh, const aiScene *scene)
+	ModelComponent::MeshData ModelComponent::processMesh(aiMesh *mesh, const aiScene *scene, const glm::mat4 &transform)
 	{
 		std::vector<Vertex> vertices;
 		std::vector<unsigned> indices;
 		std::vector<std::shared_ptr<Texture>> textures;
 
+		const glm::mat3 normalMatrix = glm::inverseTranspose(glm::mat3(transform));
+
 		// Vertices
 		for (unsigned i = 0; i < mesh->mNumVertices; i++)
 		{
 			Vertex vert;
-			vert.position = { mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z };
-			vert.normal = { mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z };
+			const glm::vec3 position = { mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z };
+			const glm::vec3 normal = { mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z };
+			// Apply transform to the position and normal
+			vert.position = glm::vec3(transform * glm::vec4(position, 1.0f));
+			vert.normal = glm::normalize(normalMatrix * normal);
 
 			// If mesh has tex coords
 			if (mesh->mTextureCoords[0])
@@ -131,7 +186,7 @@ namespace Tank
 			shader.unuse();
 		}
 
-		return std::make_unique<Mesh>(vertices, indices, textures);
+		return { std::move(vertices), std::move(indices), std::move(textures) };
 	}
 
 
