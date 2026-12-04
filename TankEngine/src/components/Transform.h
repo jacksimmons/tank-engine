@@ -21,9 +21,9 @@ namespace Tank
 		std::vector<GameEntity *> m_childrenAwaitingDisown;
 		std::vector<Adoption> m_childrenAwaitingAdopt;
 
+		/// @brief Calculates the model matrix by T * R * S
 		glm::mat4 toMatrix() const
 		{
-			// Model = T * R * S
 			// scale, then rotate (both about the local origin), then translate.
 			glm::mat4 model = glm::translate(glm::identity<glm::mat4>(), translation);
 			model *= glm::mat4_cast(rotation);
