@@ -21,7 +21,7 @@ namespace
 
 TEST_SUITE("CameraComponent")
 {
-	TEST_CASE("A new camera's eye starts behind the origin, looking at the origin")
+	TEST_CASE("A new camera's eye, centre and up are initialised correctly")
 	{
 		CameraComponent camera;
 		checkVec3(camera.camera.getTransformedEye(), { 0.0f, 0.0f, 3.0f });
