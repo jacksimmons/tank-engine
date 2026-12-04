@@ -15,7 +15,6 @@
 #include <physics/Physics.h>
 #include <rendering/Renderer.h>
 #include <rendering/Renderer2D.h>
-#include <rendering/Lighting.h>
 #include <Shader.h>
 #include "Scene.h"
 #include "GameEntity.h"
@@ -146,6 +145,10 @@ namespace Tank
 			}
 		}
 
+		// Lighting
+		// Upload this scene's lights once per frame; every shader reads them from the SSBOs.
+		m_lighting.upload(m_registry);
+
 		// Rendering (CubeMaps)
 		{
 			// Hidden entities are excluded from the view, so that they aren't drawn.
@@ -167,13 +170,6 @@ namespace Tank
 			for (auto e : view)
 			{
 				auto [transform, model] = view.get<TransformComponent, ModelComponent>(e);
-
-				// Apply lighting
-				const Shader &shader = model.shader;
-				shader.use();
-				applyLightsToShader(shader);
-				shader.unuse();
-
 				Renderer::drawModel(transform, model, activeCamera->camera);
 			}
 		}
@@ -187,60 +183,8 @@ namespace Tank
 			for (auto e : view)
 			{
 				auto [transform, sprite] = view.get<TransformComponent, SpriteComponent>(e);
-
-				// Apply lighting
-				const Shader &shader = sprite.shader;
-				shader.use();
-				applyLightsToShader(shader);
-				shader.unuse();
-
 				Renderer2D::drawSprite(transform, sprite, activeCamera->camera);
 			}
-		}
-	}
-
-
-	void Scene::applyLightsToShader(const Shader &shader)
-	{
-		// Directional Lights
-		{
-			auto view = m_registry.view<DirectionalLightComponent>();
-			int index = -1;
-			for (auto e : view)
-			{
-				index++;
-				if (index >= LIGHT::DIRECTIONAL_ARRAY_SIZE)
-				{
-					TE_CORE_ERROR(std::format("Directional light limit ({}) exceeded!", LIGHT::DIRECTIONAL_ARRAY_SIZE));
-					break;
-				}
-
-				auto [directionalLight] = view.get(e);
-				Lighting::applyDirectionalLightToShader(directionalLight, shader, index);
-			}
-
-			shader.setInt("num_dir_lights", index + 1);
-		}
-
-		// Point Lights
-		{
-			auto view = m_registry.view<PointLightComponent>();
-			int index = -1;
-			for (auto e : view)
-			{
-				index++;
-				if (index >= LIGHT::POINT_ARRAY_SIZE)
-				{
-					TE_CORE_ERROR(std::format("Point light limit ({}) exceeded!", LIGHT::POINT_ARRAY_SIZE));
-					break;
-				}
-
-
-				auto [pointLight] = view.get(e);
-				Lighting::applyPointLightToShader(pointLight, shader, index);
-			}
-
-			shader.setInt("num_point_lights", index + 1);
 		}
 	}
 

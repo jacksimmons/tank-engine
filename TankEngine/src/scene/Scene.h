@@ -1,6 +1,7 @@
 #pragma once
 #include <entt/entt.hpp>
 #include <serialisation/Serialisation.h>
+#include <rendering/Lighting.h>
 
 
 namespace Tank
@@ -22,6 +23,8 @@ namespace Tank
 	private:
 		entt::registry m_registry;
 		std::unique_ptr<GameEntity> m_root;
+		// Manages SSBOs and handles uploading logic, for all lights in scene.
+		Lighting m_lighting;
 
 		void onNodeDeleted(Entity *deleted) noexcept;
 	protected:
@@ -50,6 +53,5 @@ namespace Tank
 		void startup();
 		void shutdown();
 		void update();
-		void applyLightsToShader(const Shader &shader);
 	};
 }

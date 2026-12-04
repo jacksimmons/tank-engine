@@ -19,17 +19,6 @@ namespace Tank
 	};
 
 
-	// Names of the arrays in GLSL containing all light structs.
-	namespace LIGHT
-	{
-		const std::string DIRECTIONAL_ARRAY = "dirLights";
-		const unsigned DIRECTIONAL_ARRAY_SIZE = 64;
-
-		const std::string POINT_ARRAY = "pointLights";
-		const unsigned POINT_ARRAY_SIZE = 64;
-	}
-
-
 	struct LightIntensity
 	{
 		glm::vec3 ambient;
