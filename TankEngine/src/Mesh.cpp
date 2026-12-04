@@ -11,8 +11,10 @@ namespace Tank
 		const std::vector<Vertex> &vertices,
 		const std::vector<unsigned int> &indices,
 		const std::vector<std::shared_ptr<Texture>> &textures)
-		: m_vertices(vertices), m_indices(indices), m_textures(textures)
+		: m_vao(0), m_vbo(0), m_ebo(0), m_vertices(vertices), m_indices(indices), m_textures(textures)
 	{
+		if (vertices.empty() || indices.empty()) return;
+
 		glGenVertexArrays(1, &m_vao);
 		glGenBuffers(1, &m_vbo);
 		glGenBuffers(1, &m_ebo);
@@ -20,10 +22,10 @@ namespace Tank
 		glBindVertexArray(m_vao);
 
 		glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-		glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), &vertices[0], GL_STATIC_DRAW);
+		glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW);
 
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
-		glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), &indices[0], GL_STATIC_DRAW);
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
 
 		// Vertex positions
 		glEnableVertexAttribArray(0);

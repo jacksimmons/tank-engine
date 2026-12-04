@@ -17,9 +17,23 @@ static void GLAPIENTRY msgCallback(GLenum source,
 	GLenum type, GLenum id, GLenum severity, GLsizei length, const GLchar* message,
 	const void* userParam)
 {
-	TE_CORE_ERROR(std::format("GL CALLBACK: {} type = {}, severity = {}, message = {}",
-		type == GL_DEBUG_TYPE_ERROR ? "**GL ERROR**" : "",
-		type, severity, message));
+	const std::string msg = std::format("GL CALLBACK: {} type = {:#x}, id = {}, severity = {:#x}, message = {}",
+		type == GL_DEBUG_TYPE_ERROR ? "**GL ERROR** " : "",
+		type, id, severity, message);
+
+	switch (severity)
+	{
+	case GL_DEBUG_SEVERITY_HIGH:
+		TE_CORE_ERROR(msg);
+		break;
+	case GL_DEBUG_SEVERITY_MEDIUM:
+	case GL_DEBUG_SEVERITY_LOW:
+		TE_CORE_WARN(msg);
+		break;
+	default:
+		TE_CORE_INFO(msg);
+		break;
+	}
 }
 
 
@@ -85,6 +99,10 @@ namespace Tank
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, GL_MINOR);
 		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 		glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+#ifdef _DEBUG
+		// Report GL errors more thoroughly
+		glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GL_TRUE);
+#endif
 
 		// Create window, set current context
 		m_window = glfwCreateWindow(m_windowSize.x, m_windowSize.y, (char *)"TankEngine", nullptr, nullptr);
@@ -95,6 +113,9 @@ namespace Tank
 			return;
 		}
 		glfwMakeContextCurrent(m_window);
+
+		// Enable vsync. Otherwise the frame rate is uncapped (driver-dependent)
+		glfwSwapInterval(1);
 
 		// Initialise callbacks
 		glfwSetFramebufferSizeCallback(m_window, windowSizeChangeCallback);
@@ -121,8 +142,11 @@ namespace Tank
 		glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 
 		// Enable debug output
+		glEnable(GL_DEBUG_OUTPUT);
 		glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
 		glDebugMessageCallback(msgCallback, nullptr);
+		// Notifications (e.g. buffer memory placement info) are frequent and not useful.
+		glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE);
 	}
 
 

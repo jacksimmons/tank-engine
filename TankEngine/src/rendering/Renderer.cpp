@@ -16,6 +16,8 @@ namespace Tank
 {
 	void Renderer::drawMesh(const Shader &shader, const Mesh &mesh)
 	{
+		if (mesh.m_vao == 0) return;
+
 		unsigned int diffuseIdx = 0;
 		unsigned int specularIdx = 0;
 

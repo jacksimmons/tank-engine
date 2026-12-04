@@ -75,6 +75,8 @@ namespace Tank
 
 	void Framebuffer::rescale(int w, int h)
 	{
+		if (w <= 0 || h <= 0) return;
+
 		// This section is similar to in ctor, except missing glGen... functions.
 		glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
 		glBindTexture(GL_TEXTURE_2D, m_texColBuf);
