@@ -60,6 +60,7 @@ project "miniaudio"
 include "TankEngine"
 include "TankEditor"
 include "TankPlayer"
+include "TankTests"
 
 
 -- require "TankCSharpHost.premake5"

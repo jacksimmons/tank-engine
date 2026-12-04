@@ -5,6 +5,7 @@ local wks = "%{wks.location}/"
 local engineBin = wks .. ThisBinDir()
 local editorBin = wks .. PrjBinDir("TankEditor")
 local playerBin = wks .. PrjBinDir("TankPlayer")
+local testsBin = wks .. PrjBinDir("TankTests")
 
 
 project "TankEngine"
@@ -69,6 +70,7 @@ project "TankEngine"
 	filter { "action:vs*" }
 		buildoptions { "/FI tepch.h" }
 		
-	-- Copy bin and libs into all applicable outdirs
+	-- Copy bin and libs into all other project outdirs
 	PostCopyDir(engineBin, editorBin)
 	PostCopyDir(engineBin, playerBin)
+	PostCopyDir(engineBin, testsBin)
