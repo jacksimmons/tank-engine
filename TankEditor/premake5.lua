@@ -44,8 +44,6 @@ project "TankEditor"
 	libdirs {
 		wks .. "lib",
 	}
-	LibDirWithPostCopy(wks .. "include/nativefiledialog/build/obj/x64/%{cfg.buildcfg}", binDir)
-	LibDirWithPostCopy(wks .. "include/nativefiledialog/build/lib/%{cfg.buildcfg}/x64", binDir)
 	LibDirGLFWPostCopy(wks .. "lib/", _ACTION, binDir)
 
 	-- Linked libraries
@@ -60,7 +58,7 @@ project "TankEditor"
 	filter { }
 	links {
 		"TankEngine",
-		"nfd_d",
+		"nfd",
 --		"mono-2.0-sgen"
 	}
 

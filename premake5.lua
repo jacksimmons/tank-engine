@@ -57,6 +57,30 @@ project "miniaudio"
 		"vendor/miniaudio/miniaudio.c"
 	}
 
+-- Native file dialogs, used by the Editor.
+project "nfd"
+	kind "StaticLib"
+	PrjObjAndTargetDir()
+
+	includedirs {
+		"include/nativefiledialog/src/include"
+	}
+
+	files {
+		"include/nativefiledialog/src/nfd_common.c"
+	}
+
+	-- Each platform has its own dialog backend.
+	filter "system:windows"
+		language "C++"
+		files { "include/nativefiledialog/src/nfd_win.cpp" }
+		defines { "_CRT_SECURE_NO_WARNINGS" }
+	filter "system:linux"
+		-- Use GTK 3 (its compiler flags are added to all projects by the workspace's linux filter).
+		language "C"
+		files { "include/nativefiledialog/src/nfd_gtk.c" }
+	filter {}
+
 include "TankEngine"
 include "TankEditor"
 include "TankPlayer"

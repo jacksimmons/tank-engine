@@ -27,8 +27,6 @@ def main(
             command(f"premake/premake5 {build_system}")
 
     if build_system == "gmake":
-        # Make NFD
-        command(f"make -C include/nativefiledialog/build/gmake_linux nfd config=debug_x64")
         command(f"{"bear --append -- " if use_bear else ""} make {str.join("", [f"{t} " for t in targets])}")
 
         if gmake_fix_precompiled_header_paths:

@@ -6,44 +6,62 @@ A C++ graphics rendering application using OpenGL and the GUI framework "dear Im
 
 # Roadmap/Features
 ## Engine: Systems
-- [ ] ECS
+- [x] ECS (EnTT), with entities in a tree hierarchy
 - [ ] Reflection
-## Engine: Nodes
-- [x] Scene node
-- [x] Camera node
-- [ ] Text rendering node
-- [x] Audio source node
-- [x] 2D Sprite node using stb_image
-- [x] 3D Model node using Assimp
+## Engine: Components
+- [x] Camera
+- [ ] Text rendering
+- [x] Audio source (miniaudio)
+- [x] 2D Sprite (stb_image)
+- [x] 3D Model (Assimp)
 - [x] Skybox (cube-map texture rendered behind everything else)
-- [x] Directional Light node
-- [ ] Point Light node (untested)
+- [x] Directional Light
+- [ ] Point Light (untested)
 ## Engine: Utils
-- [x] Event System for variadic generic events (e.g. `Event<Node*, int, int>`)
-- [x] Factory + JSON serialisation
+- [x] Event System for variadic generic events (e.g. `Event<GameEntity*, int, int>`)
+- [x] JSON scene serialisation
 ## Engine: Physics
-- [x] Planetary gravity physics
+- [ ] Planetary gravity physics (broken since the ECS refactor: velocities are calculated, but never applied)
 ## Engine: Lua Scripting
 - [x] Basic interop Lua <-> C++
-- [x] Node bindings
-- [x] Camera bindings
-- [x] KeyInput bindings
+- [x] Entity bindings (name, transform, key input)
+- [ ] Camera bindings (broken: `Scene.current.active_camera` is an unbound type)
+- [x] KeyInput bindings (W, A, S, D only)
 - [ ] Type hints / documentation (WIP)
 ## Editor: UI
-- [x] Node-tree scene system, with the Scene as the root  
-- [x] Hierarchy window, displaying and allowing interaction with the Node tree  
-- [x] Inspector window, allowing modification of a Node or Node subclass  
-- [x] Scene View window, displaying the rendered scene in a container  
+- [x] Entity tree, with the Scene as the root
+- [x] Hierarchy window, displaying and allowing interaction with the entity tree
+- [x] Inspector window, allowing modification of an entity's components
+- [x] Scene View window, displaying the rendered scene in a container
 - [x] Console window, displaying debugging information
-- [x] Highlight selected Nodes using stencil buffer
+- [x] Profiler window (frame time, memory usage)
+- [x] Highlight selected entities using stencil buffer
 - [ ] Gizmos for Lights and Cameras to show their positions, with RGBA sprites (WIP)
 - [x] Saving and loading of scenes
+- [x] Projects: create, open, and export (with a standalone player)
+
+# Minimum Requirements
+## Running (Editor and Player)
+- **OS:** 64-bit (x86_64) Windows 10/11, or Linux. macOS is not supported, as its OpenGL stops at 4.1.
+- **GPU and driver:** OpenGL **4.3** core profile. The engine uses 4.3 features
+(shader storage buffers for lights, debug output, `#version 430` shaders).
+- **Texture units:** at least **32** fragment shader texture units (`GL_MAX_TEXTURE_IMAGE_UNITS`).
+The main shader (`core-assets/shaders/shader.frag`) has 16 diffuse and 16 specular samplers, which is more than
+the 16 that OpenGL 4.3 guarantees.
+
+To check a GPU on Linux, run `glxinfo -B` (from `mesa-utils`) and look at "Max core profile version".
+
+## Building
+- **All platforms:** Git (with submodules), and a C++23 compiler with `std::format`.
+- **Windows:** Visual Studio 2026 with the "Desktop development with C++" workload.
+- **Linux:** GCC 13 or newer (the first with `std::format`), `make`, `perl`, the packages in `apt-packages.txt`,
+and Python 3.12 or newer for `build.py` (with `pip install -r requirements.txt`).
 
 # Project Setup
-- You can run `setup.py` to handle the following steps for you.
+- You can run `setup.py` to handle the submodule step for you.
 
 1. Initialise submodules (`git clone --recurse-submodules` or `git submodule update --init --recursive`)
-2. This project uses C++26 reflection capabilities, ensure you bring a compatible compiler. (As of 10/26, this is only GCC 14+)
+2. Ensure you have a compatible compiler (see [Building](#building)).
 
 ## Linux
 You will need to install dependencies yourself:
@@ -71,20 +89,31 @@ above command with `remove`, or `purge`.
 - [learnopengl.com](https://learnopengl.com/)
 ### UI
 - [Dear ImGui](https://github.com/ocornut/imgui)
+- [nativefiledialog](https://github.com/mlabbe/nativefiledialog)
 ### OpenGL
 - OpenGL (Khronos)
-- [GLFW](https://github.com/glfw/glfw)  
+- [GLFW](https://github.com/glfw/glfw)
 - [GLAD](https://github.com/Dav1dde/glad)
+- [GLM](https://github.com/g-truc/glm)
+### ECS
+- [EnTT](https://github.com/skypjack/entt)
 ### Resource Loading
 - [stb_image](https://github.com/nothings/stb/blob/master/stb_image.h)
 - [assimp](https://github.com/assimp/assimp)
-- [ffmpeg](https://git.ffmpeg.org/ffmpeg.git)
+- [ffmpeg](https://git.ffmpeg.org/ffmpeg.git) (submodule only; not yet used)
+### Audio
+- [miniaudio](https://github.com/mackron/miniaudio)
+### Scripting
+- [Lua](https://github.com/lua/lua)
+- [sol2](https://github.com/ThePhd/sol2)
+- [LuaLS](https://github.com/LuaLS/lua-language-server) (type hints)
 ### Logging
 - [spdlog](https://github.com/gabime/spdlog)
 ### JSON / Serialisation
 - [nlohmann/json](https://github.com/nlohmann/json)
+### Testing
+- [doctest](https://github.com/doctest/doctest)
 ### Tooling
 - [premake](https://premake.github.io/)
 ### Misc
 - [KeyInput](https://stackoverflow.com/questions/55573238/how-do-i-do-a-proper-input-class-in-glfw-for-a-game-engine)
-
