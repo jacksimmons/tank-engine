@@ -23,10 +23,10 @@ namespace Tank
 
 		glm::mat4 toMatrix() const
 		{
-			glm::mat4 model = glm::identity<glm::mat4>();
-
-			model = glm::translate(model, translation);
-			model = glm::mat4_cast(rotation) * model;
+			// Model = T * R * S
+			// scale, then rotate (both about the local origin), then translate.
+			glm::mat4 model = glm::translate(glm::identity<glm::mat4>(), translation);
+			model *= glm::mat4_cast(rotation);
 			model = glm::scale(model, scale);
 
 			return model;
