@@ -52,6 +52,8 @@ namespace Tank
 		Entity &operator=(const Entity &) = delete;
 		virtual ~Entity();
 
+		std::uint32_t id() const noexcept;
+
 		bool isEnabled() const noexcept { return m_enabled; }
 		void setEnabled(bool enabled) noexcept { m_enabled = enabled; }
 

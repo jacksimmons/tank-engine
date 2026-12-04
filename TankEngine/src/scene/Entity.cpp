@@ -17,6 +17,12 @@ namespace Tank
 	}
 
 
+	std::uint32_t Entity::id() const noexcept
+	{
+		return entt::to_integral(m_handle);
+	}
+
+
 	void Entity::setVisible(bool visible)
 	{
 		if (visible)

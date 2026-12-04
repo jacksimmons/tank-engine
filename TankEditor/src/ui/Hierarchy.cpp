@@ -85,7 +85,8 @@ namespace Tank::Editor
 		ImGui::PushStyleColor(ImGuiCol_Text, nodeNameCol);
 		// Use a hash of the Entity address (stable, as Entities are non-movable), seeded with the window ID
 		// So a node's open state remains constant after tree changes (renames, reparents, etc.)
-		ImGuiID nodeId = ImHashData(&node, sizeof(node), ImGui::GetCurrentWindow()->ID);
+		std::uint32_t entityId = node->id();
+		ImGuiID nodeId = ImHashData(&entityId, sizeof(entityId), ImGui::GetCurrentWindow()->ID);
 		const std::string &name = node->name();
 		bool nodeExpanded = ImGui::TreeNodeBehavior(nodeId, flags, name.c_str(), name.c_str() + name.size());
 		ImGui::PopStyleColor();
