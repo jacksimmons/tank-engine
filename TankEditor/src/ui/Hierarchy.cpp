@@ -83,7 +83,11 @@ namespace Tank::Editor
 		if (node->isEditorControlled()) nodeNameCol = Colour::ERR;
 
 		ImGui::PushStyleColor(ImGuiCol_Text, nodeNameCol);
-		bool nodeExpanded = ImGui::TreeNodeEx((node->name() + "##" + std::to_string(*count)).c_str(), flags);
+		// Use a hash of the Entity address (stable, as Entities are non-movable), seeded with the window ID
+		// So a node's open state remains constant after tree changes (renames, reparents, etc.)
+		ImGuiID nodeId = ImHashData(&node, sizeof(node), ImGui::GetCurrentWindow()->ID);
+		const std::string &name = node->name();
+		bool nodeExpanded = ImGui::TreeNodeBehavior(nodeId, flags, name.c_str(), name.c_str() + name.size());
 		ImGui::PopStyleColor();
 		drawSiblingSeparator(node, *count);
 
