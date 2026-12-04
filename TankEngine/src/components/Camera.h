@@ -17,7 +17,7 @@ namespace Tank
 		float rotationSpeed = 10;
 		bool freeLookEnabled = true;
 
-		CameraComponent() : camera({}) {};
+		CameraComponent() = default;
 		CameraComponent(CameraComponent &) = default;
 	};
 }

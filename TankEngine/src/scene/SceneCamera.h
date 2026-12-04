@@ -28,7 +28,6 @@ namespace Tank
 		float cullNear;
 		float cullFar;
 		
-		SceneCamera() = default;
 		SceneCamera(glm::vec3 eye = { 0, 0, 3 }, glm::vec3 centre = { 0, 0, 0 }, glm::vec3 up = { 0, 1, 0 });
 
 		void updateProj() { m_projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, cullNear, cullFar); }
