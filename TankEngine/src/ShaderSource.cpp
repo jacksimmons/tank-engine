@@ -45,6 +45,19 @@ namespace Tank
 	}
 
 
+	ShaderSources::ShaderSources(ShaderSource vertex, ShaderSource fragment, ShaderSource geometry)
+		: vertex(vertex), fragment(fragment), geometry(geometry)
+	{
+		this->vertex.glType = GL_VERTEX_SHADER;
+		this->vertex.enabled = true;
+
+		this->fragment.glType = GL_FRAGMENT_SHADER;
+		this->fragment.enabled = true;
+
+		this->geometry.glType = GL_GEOMETRY_SHADER;
+	}
+
+
 	ShaderSources::ShaderSources(const ShaderSources &original)
 	{
 		vertex = original.vertex;

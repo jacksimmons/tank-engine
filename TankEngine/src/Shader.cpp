@@ -23,6 +23,17 @@ namespace Tank
 			TE_CORE_ERROR(std::format("Failed to load geometry source: {}", sources.geometry.location.encode()));
 
 		glLinkProgram(m_id);
+
+		int success;
+		glGetProgramiv(m_id, GL_LINK_STATUS, &success);
+		if (!success)
+		{
+			char infoLog[512];
+			glGetProgramInfoLog(m_id, sizeof(infoLog), nullptr, infoLog);
+			TE_CORE_ERROR(std::format("Failed to link shader program {} (vert: {}, frag: {}).",
+				m_id, sources.vertex.location.encode(), sources.fragment.location.encode()));
+			TE_CORE_ERROR(std::string("Program info log: ") + infoLog);
+		}
 	}
 
 
