@@ -2,7 +2,7 @@
 #include <glad/glad.h>
 #include <components/Light.h>
 #include <components/Transform.h>
-#include <transformations/ModelMatrix.hpp>
+#include <transformations/VectorSpaces.h>
 #include "Lighting.h"
 
 
@@ -116,7 +116,7 @@ namespace Tank
 				GPUPointLight &gpuLight = pointLights.emplace_back();
 				setIntensity(gpuLight, light.intensity);
 				// World-space position of the light's entity.
-				gpuLight.pos = glm::vec3(ModelMatrix::world(transform)[3]);
+				gpuLight.pos = glm::vec3(VectorSpaces::modelToWorld(transform)[3]);
 				// @todo No attenuation for now.
 				gpuLight.constant = 1.0f;
 				gpuLight.linear = 0.0f;

@@ -9,7 +9,7 @@
 #include <scripting/Script.h>
 #include <ui/inspector/schema/SchemaPrimitive.h>
 #include <ui/inspector/schema/SchemaGlm.h>
-#include <transformations/ModelMatrix.hpp>
+#include <transformations/VectorSpaces.h>
 #include "NodeInspector.h"
 
 
@@ -22,7 +22,7 @@ namespace Tank::Editor
 	void NodeInspector_<GameEntity>::draw()
 	{
 		TransformComponent &transform = m_node->transform();
-		const glm::mat4 worldMatrix = ModelMatrix::world(transform);
+		const glm::mat4 worldMatrix = VectorSpaces::modelToWorld(transform);
 
 		Schema::draw(m_node->isEnabled(), "Enabled", [this](bool val) { m_node->setEnabled(val); });
 		Schema::draw(m_node->isVisible(), "Visible", [this](bool val) { m_node->setVisible(val); });

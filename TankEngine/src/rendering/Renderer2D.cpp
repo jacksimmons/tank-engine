@@ -4,7 +4,7 @@
 #include <scene/SceneCamera.h>
 #include <components/Sprite.h>
 #include <components/Light.h>
-#include <transformations/ModelMatrix.hpp>
+#include <transformations/VectorSpaces.h>
 #include <Texture.h>
 #include <Shader.h>
 #include <Mesh.h>
@@ -27,7 +27,7 @@ namespace Tank
 		auto cam = Scene::s_activeScene->activeCamera;
 		auto P = camera.m_projection;
 		auto V = camera.m_view;
-		auto M = ModelMatrix::world(transform);
+		auto M = VectorSpaces::modelToWorld(transform);
 		auto VM = V * M;
 
 		shader.setMat4("PVM", P * VM);

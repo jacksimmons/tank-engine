@@ -2,7 +2,7 @@
 #include <components/Transform.h>
 #include <scene/Scene.h>
 #include <scene/GameEntity.h>
-#include <transformations/ModelMatrix.hpp>
+#include <transformations/VectorSpaces.h>
 
 
 namespace
@@ -47,7 +47,7 @@ namespace
 		/// @brief Where an entity's local origin ends up in world space.
 		static glm::vec3 worldOrigin(const GameEntity *entity)
 		{
-			return glm::vec3(ModelMatrix::world(entity->transform()) * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+			return glm::vec3(VectorSpaces::modelToWorld(entity->transform()) * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 		}
 
 		static void checkVec3(glm::vec3 actual, glm::vec3 expected)
@@ -117,12 +117,12 @@ TEST_SUITE("TransformComponent::toMatrix")
 }
 
 
-TEST_SUITE("ModelMatrix::world")
+TEST_SUITE("VectorSpaces::modelToWorld")
 {
 	TEST_CASE_FIXTURE(ModelMatrixFixture, "Is equal to the local matrix, for root entities")
 	{
 		setTransform(root(), { 1.0f, 2.0f, 3.0f }, rotationZ(30.0f), glm::vec3(2.0f));
-		checkMat4(ModelMatrix::world(root()->transform()), (glm::mat4)root()->transform());
+		checkMat4(VectorSpaces::modelToWorld(root()->transform()), (glm::mat4)root()->transform());
 	}
 
 	TEST_CASE_FIXTURE(ModelMatrixFixture, "Is the identity for a tree of identity transforms")
@@ -130,7 +130,7 @@ TEST_SUITE("ModelMatrix::world")
 		GameEntity *child = addChildTo(root());
 		GameEntity *grandchild = addChildTo(child);
 
-		checkMat4(ModelMatrix::world(grandchild->transform()), glm::identity<glm::mat4>());
+		checkMat4(VectorSpaces::modelToWorld(grandchild->transform()), glm::identity<glm::mat4>());
 	}
 
 	TEST_CASE_FIXTURE(ModelMatrixFixture, "Accumulates ancestors' translations")
@@ -183,7 +183,7 @@ TEST_SUITE("ModelMatrix::world")
 		setTransform(child, { 4.0f, 0.0f, 1.0f }, rotationZ(120.0f), { 2.0f, 1.0f, 3.0f });
 
 		glm::mat4 expected = (glm::mat4)root()->transform() * (glm::mat4)parent->transform() * (glm::mat4)child->transform();
-		checkMat4(ModelMatrix::world(child->transform()), expected);
+		checkMat4(VectorSpaces::modelToWorld(child->transform()), expected);
 	}
 
 	TEST_CASE_FIXTURE(ModelMatrixFixture, "Reflects a change of parent")

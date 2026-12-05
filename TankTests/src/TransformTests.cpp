@@ -105,7 +105,7 @@ TEST_SUITE("TransformComponent::setParent")
 		CHECK(childNames(b) == std::vector<std::string>{ "A" });
 	}
 
-	TEST_CASE_FIXTURE(TreeFixture, "Returns false and does nothing when the parent is unchanged")
+	TEST_CASE_FIXTURE(TreeFixture, "Refuses to reparent when the new parent is no different")
 	{
 		GameEntity *a = add(root(), "A");
 		add(root(), "B");
@@ -117,7 +117,7 @@ TEST_SUITE("TransformComponent::setParent")
 		CHECK(childNames(root()) == std::vector<std::string>{ "A", "B" });
 	}
 
-	TEST_CASE_FIXTURE(TreeFixture, "Refuses to re-parent the root")
+	TEST_CASE_FIXTURE(TreeFixture, "Refuses to reparent the root")
 	{
 		GameEntity *a = add(root(), "A");
 
@@ -129,7 +129,7 @@ TEST_SUITE("TransformComponent::setParent")
 		CHECK(a->transform().getChildCount() == 0);
 	}
 
-	TEST_CASE_FIXTURE(TreeFixture, "Refuses a null parent")
+	TEST_CASE_FIXTURE(TreeFixture, "Refuses to reparent to a null parent")
 	{
 		GameEntity *a = add(root(), "A");
 
@@ -140,7 +140,7 @@ TEST_SUITE("TransformComponent::setParent")
 		CHECK(childNames(root()) == std::vector<std::string>{ "A" });
 	}
 
-	TEST_CASE_FIXTURE(TreeFixture, "Refuses to parent an entity to itself")
+	TEST_CASE_FIXTURE(TreeFixture, "Refuses to reparent an entity to itself")
 	{
 		GameEntity *a = add(root(), "A");
 

@@ -32,6 +32,9 @@ namespace Tank
 
 		void updateProj() { m_projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, cullNear, cullFar); }
 
+		const glm::mat4 &getProjection() const noexcept { return m_projection; }
+		const glm::mat4 &getView() const noexcept { return m_view; }
+
 		void setPosition(const glm::vec3 &pos);
 		void translate(const glm::vec3 &vec);
 

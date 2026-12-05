@@ -10,6 +10,7 @@
 #include <static/Time.h>
 #include <KeyInput.h>
 #include <Colours.h>
+#include "inspector/Inspector.h"
 #include "SceneView.h"
 
 
@@ -114,8 +115,41 @@ namespace Tank::Editor
 		ImGui::SameLine();
 		ImGui::Text(m_fpsDisplayLastText.c_str());
 
-		ImGui::Image(imTex, fbsize, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+		// Render the scene image
+		if (fbsize.x > 0.0f && fbsize.y > 0.0f)
+		{
+			// Cover the scene with an invisible button, so that gizmos can handle clicks instead of the window.
+			const ImVec2 imageMin = ImGui::GetCursorScreenPos();
+			const ImVec2 imageMax = ImVec2(imageMin.x + fbsize.x, imageMin.y + fbsize.y);
+			ImGui::InvisibleButton("##SceneImage", fbsize);
+			const TranslateGizmoInput input = { ImGui::IsItemHovered(), ImGui::IsItemActivated(), ImGui::IsItemActive(), m_isCameraMoving };
+
+			ImGui::GetWindowDrawList()->AddImage(imTex, imageMin, imageMax, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+			drawGizmos(imageMin, fbsize, input);
+		}
 		if (!m_isPlayer) ImGui::EndChild();
+	}
+
+	void SceneView::drawGizmos(ImVec2 imageMin, ImVec2 imageSize, const TranslateGizmoInput &input)
+	{
+		// No gizmos in standalone player
+		if (m_isPlayer) return;
+
+		// No gizmos if there's no camera
+		Scene *scene = Scene::s_activeScene;
+		if (!scene || !scene->activeCamera) return;
+
+		auto *inspector = dynamic_cast<Inspector_ *>(transform().getSibling("Inspector"));
+		GameEntity *selected = inspector ? inspector->selected() : nullptr;
+
+		// Disallow transformations on the scene root
+		if (!selected || selected == scene->root())
+		{
+			m_translateGizmo.stopDragging();
+			return;
+		}
+
+		m_translateGizmo.draw(*selected, scene->activeCamera->camera, imageMin, imageSize, input);
 	}
 
 	void SceneView::update()
@@ -141,6 +175,7 @@ namespace Tank::Editor
 
 	void SceneView::handleKeyInput()
 	{
+		m_isCameraMoving = false;
 		if (!m_isFocussed) return;
 		if (m_started) return;
 
@@ -166,6 +201,17 @@ namespace Tank::Editor
 
 		// Exit early if camera free look is disabled.
 		if (!cam->freeLookEnabled) return;
+
+		// @todo Each key should be asserted part of this array when queried with
+		// KeyInput.
+		const int cameraTransformationKeys[] = {
+			GLFW_KEY_W, GLFW_KEY_A, GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_Q, GLFW_KEY_E,
+			GLFW_KEY_J, GLFW_KEY_L, GLFW_KEY_I, GLFW_KEY_K, GLFW_KEY_U, GLFW_KEY_O,
+		};
+		for (int key : cameraTransformationKeys)
+		{
+			if (m_keyInput->getKeyState(key) == KeyState::Held) m_isCameraMoving = true;
+		}
 
 		if (m_keyInput->getKeyState(GLFW_KEY_W) == KeyState::Held)
 			cam->camera.translate(glm::vec3(0.0f, frameDelta * panSpd, 0.0f));

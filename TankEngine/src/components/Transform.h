@@ -1,7 +1,6 @@
 #pragma once
 #include <glm/gtx/quaternion.hpp>
 #include <scene/GameEntity.h>
-#include <transformations/ModelMatrix.hpp>
 
 
 namespace Tank
