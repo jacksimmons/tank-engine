@@ -28,6 +28,12 @@ A C++ graphics rendering application using OpenGL and the GUI framework "dear Im
 - [ ] Camera bindings (broken: `Scene.current.active_camera` is an unbound type)
 - [x] KeyInput bindings (W, A, S, D only)
 - [ ] Type hints / documentation (WIP)
+## Engine: C# Scripting
+- [x] .NET 10 (CoreCLR) hosting, started when the first C# script is created
+- [x] Scripts built and loaded when Play starts
+- [x] `Update`, and logging to the Console
+- [ ] Entity bindings (name, transform, key input)
+- [ ] Exported games prebuild scripts
 ## Editor: UI
 - [x] Entity tree, with the Scene as the root
 - [x] Hierarchy window, displaying and allowing interaction with the entity tree

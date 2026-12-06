@@ -46,8 +46,6 @@ Builds/bin/*
 
 audio/*
 
-# Most of the Dotnet SDK
-**/lib/**/packs
-**/lib/**/sdk*
-**/lib/**/shared
-**/lib/**/templates
+# Generated in projects with C# scripts, when the engine builds them
+.tank/
+GameScripts.csproj

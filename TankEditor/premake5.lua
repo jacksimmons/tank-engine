@@ -30,7 +30,6 @@ project "TankEditor"
 		wks .. "TankEngine/src",
 		wks .. "TankEngine", -- for pch
 		wks .. "vendor",
-		wks .. "vendor/mono/include",
 		nfd .. "src/include",
 	}
 
@@ -59,7 +58,6 @@ project "TankEditor"
 	links {
 		"TankEngine",
 		"nfd",
---		"mono-2.0-sgen"
 	}
 
 	LinkGLFW(_ACTION)
