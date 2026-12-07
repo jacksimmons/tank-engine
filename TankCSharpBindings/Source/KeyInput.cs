@@ -93,7 +93,7 @@ namespace Tank
         /// <summary>
         /// The state of <paramref name="key"/> in the current frame.
         /// </summary>
-        public KeyState GetKeyState(Key key) => Native.KeyInputGetKeyState(Entity, key);
+        public KeyState GetKeyState(Key key) => NativeBindings.KeyInputGetKeyState(Entity, key);
 
         /// <summary>
         /// Whether <paramref name="key"/> is down (pressed this frame, or held).

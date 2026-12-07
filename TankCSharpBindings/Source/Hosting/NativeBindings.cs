@@ -54,6 +54,13 @@ namespace Tank.Hosting
     }
 
 
+    public sealed class DestroyedReferenceException : Exception
+    {
+        public DestroyedReferenceException(GameEntity entity) : base($"The entity (id {entity.Id}) has been destroyed, it can no longer be used.")
+        { }
+    }
+
+
     /// <summary>
     /// Calls the engine's functions, throwing handleable C# exceptions for misuse, rather than letting
     /// undefined behaviour occur in C++, e.g. accessing an entity after it's been destroyed.
@@ -116,13 +123,6 @@ namespace Tank.Hosting
             }
 
             public void Dispose() => Marshal.FreeCoTaskMem((IntPtr)Pointer);
-        }
-
-
-        public sealed class DestroyedReferenceException : Exception
-        {
-            DestroyedReferenceException(GameEntity entity) : base($"The entity (id {entity.Id}) has been destroyed, it can no longer be used.")
-            {}
         }
 
 

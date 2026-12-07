@@ -15,7 +15,8 @@ project "TankTests"
 	defines {
 		"GLM_ENABLE_EXPERIMENTAL",
 		"FMT_UNICODE=0",
-		"GLAD_GLAPI_EXPORT"
+		"GLAD_GLAPI_EXPORT",
+		"TANK_TESTS_SCRIPTSDIR=\"" .. _SCRIPT_DIR .. "/scripts\"", -- C# scripts used by the tests
 	}
 
 	files {
