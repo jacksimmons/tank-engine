@@ -1,5 +1,5 @@
 #pragma once
-#include "shapes/Vertex.h"
+#include "Shapes/Vertex.h"
 
 
 namespace Tank

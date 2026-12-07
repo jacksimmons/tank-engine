@@ -1,8 +1,8 @@
 #pragma once
 #include <optional>
 #include <Application.h>
-#include <scene/EditorScene.h>
-#include <ui/OperationManagement/EditorOperationManager.h>
+#include <Scene/EditorScene.h>
+#include <UI/OperationManagement/EditorOperationManager.h>
 
 
 class ImGuiIO;

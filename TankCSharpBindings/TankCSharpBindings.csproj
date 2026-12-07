@@ -2,7 +2,7 @@
 
   <!--
     The C# API that Tank scripts are written against, and the managed half of the engine's
-    .NET host (see TankEngine/src/scripting/CSharpHost.cpp).
+    .NET host (see TankEngine/src/Scripting/CSharpHost.cpp).
     TankEngine builds this into its bin directory whenever it changes (see premake/dotnet.lua).
   -->
   <PropertyGroup>

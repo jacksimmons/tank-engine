@@ -8,7 +8,7 @@ struct Material
 };
 
 // Light structs, in std430 layout.
-// Must match the light structs in TankEngine/src/rendering/Lighting.cpp.
+// Must match the light structs in TankEngine/src/Rendering/Lighting.cpp.
 // A vec3 is aligned to 16 bytes in std430, so each vec3 is followed by 4 bytes of padding.
 struct DirLight
 {

@@ -5,14 +5,14 @@ using System.Text;
 
 namespace Tank.Hosting
 {
-    // These must match TankEngine/src/scripting/CSharpBindings.cpp.
+    // These must match TankEngine/src/Scripting/CSharpBindings.cpp.
     internal enum LogSource { Engine = 0, Script = 1 }
     internal enum LogLevel { Trace = 0, Info = 1, Warn = 2, Error = 3 }
 
 
     /// <summary>
     /// The engine functions that C# can call.
-    /// This must match NativeFunctions exactly in TankEngine/src/scripting/CSharpBindings.h -
+    /// This must match NativeFunctions exactly in TankEngine/src/Scripting/CSharpBindings.h -
     /// the same fields, in the same order.
     /// </summary>
     /// <remarks>

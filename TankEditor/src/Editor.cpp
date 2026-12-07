@@ -6,26 +6,26 @@
 #include <nfd.h>
 
 #include <Engine.h>
-#include <scene/Entity.h>
-#include <scene/GameEntity.h>
-#include <scene/Scene.h>
-#include <events/EventManager.h>
-#include <events/EditorEventID.h>
-#include <scripting/Script.h>
-#include <project/Project.h>
-#include <project/Export.h>
+#include <Scene/Entity.h>
+#include <Scene/GameEntity.h>
+#include <Scene/Scene.h>
+#include <Events/EventManager.h>
+#include <Events/EditorEventID.h>
+#include <Scripting/Script.h>
+#include <Project/Project.h>
+#include <Project/Export.h>
 #include "Editor.h"
 #include "Shader.h"
 #include "Log.h"
 #include "KeyInput.h"
-#include "entity/EditorEntity.h"
-#include "ui/Console.h"
-#include "ui/SceneView.h"
-#include "ui/Hierarchy.h"
-#include "ui/inspector/Inspector.h"
-#include "ui/Profiler.h"
-#include "ui/MenuBar/GlobalMenuBar.h"
-#include "ui/MenuBar/ProjectMenuBar.h"
+#include "Entity/EditorEntity.h"
+#include "UI/Console.h"
+#include "UI/SceneView.h"
+#include "UI/Hierarchy.h"
+#include "UI/Inspector/Inspector.h"
+#include "UI/Profiler.h"
+#include "UI/MenuBar/GlobalMenuBar.h"
+#include "UI/MenuBar/ProjectMenuBar.h"
 
 
 namespace Tank::Editor

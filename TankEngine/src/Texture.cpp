@@ -3,7 +3,7 @@
 #include "stb_image.h"
 #include <Log.h>
 #include <Texture.h>
-#include <components/Model.h>
+#include <Components/Model.h>
 
 
 namespace Tank

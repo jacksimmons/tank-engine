@@ -27,6 +27,6 @@ namespace fs = std::filesystem;
 #include <entt/entt.hpp>
 
 // Tank
-#include <core.h>
-#include <assets/Resource.h>
-#include <components/Components.h>
+#include <Core.h>
+#include <Assets/Resource.h>
+#include <Components/Components.h>

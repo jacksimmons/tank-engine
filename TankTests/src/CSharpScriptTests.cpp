@@ -5,11 +5,11 @@
 #include <spdlog/sinks/ostream_sink.h>
 #include <Log.h>
 #include <KeyInput.h>
-#include <components/Transform.h>
-#include <scene/Scene.h>
-#include <scene/GameEntity.h>
-#include <scripting/Script.h>
-#include <scripting/CSharpScript.h>
+#include <Components/Transform.h>
+#include <Scene/Scene.h>
+#include <Scene/GameEntity.h>
+#include <Scripting/Script.h>
+#include <Scripting/CSharpScript.h>
 
 
 // Requires .NET SDK 10

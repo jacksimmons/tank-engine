@@ -4,13 +4,13 @@
 #include <imgui/imgui_internal.h>
 #include <imgui/backends/imgui_impl_glfw.h>
 #include <imgui/backends/imgui_impl_opengl3.h>
-#include <scene/Scene.h>
-#include <events/EventManager.h>
-#include <events/EventID.h>
+#include <Scene/Scene.h>
+#include <Events/EventManager.h>
+#include <Events/EventID.h>
 #include "Application.h"
 #include "KeyInput.h"
 #include "Log.h"
-#include "static/Time.h"
+#include "Static/Time.h"
 
 
 // Enable debug output

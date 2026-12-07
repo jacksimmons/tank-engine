@@ -1,8 +1,8 @@
 #include <doctest/doctest.h>
-#include <components/Name.h>
-#include <components/Transform.h>
-#include <scene/Scene.h>
-#include <scene/GameEntity.h>
+#include <Components/Name.h>
+#include <Components/Transform.h>
+#include <Scene/Scene.h>
+#include <Scene/GameEntity.h>
 
 
 namespace

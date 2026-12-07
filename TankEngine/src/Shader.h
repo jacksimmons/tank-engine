@@ -3,7 +3,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/string_cast.hpp>
 #include "Log.h"
-#include "fs/File.h"
+#include "FS/File.h"
 #include "ShaderSource.h"
 namespace fs = std::filesystem;
 

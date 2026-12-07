@@ -2,7 +2,7 @@
 #include "Mesh.h"
 #include "Texture.h"
 #include "Shader.h"
-#include "shapes/Vertex.h"
+#include "Shapes/Vertex.h"
 
 
 namespace Tank

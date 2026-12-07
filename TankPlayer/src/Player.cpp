@@ -2,9 +2,9 @@
 #include <GLFW/glfw3.h>
 
 #include "Player.h"
-#include <scene/Scene.h>
-#include <scene/GameEntity.h>
-#include <components/Components.h>
+#include <Scene/Scene.h>
+#include <Scene/GameEntity.h>
+#include <Components/Components.h>
 
 
 namespace Tank

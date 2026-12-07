@@ -1,5 +1,5 @@
 #include <glad/glad.h>
-#include <scene/Scene.h>
+#include <Scene/Scene.h>
 #include "Framebuffer.h"
 
 

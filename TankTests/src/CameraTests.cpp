@@ -1,5 +1,5 @@
 #include <doctest/doctest.h>
-#include <components/Camera.h>
+#include <Components/Camera.h>
 
 
 namespace

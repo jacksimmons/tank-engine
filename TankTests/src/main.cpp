@@ -1,9 +1,9 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest/doctest.h>
 #include <Log.h>
-#include <events/EventManager.h>
-#include <events/EventID.h>
-#include <scene/GameEntity.h>
+#include <Events/EventManager.h>
+#include <Events/EventID.h>
+#include <Scene/GameEntity.h>
 
 
 // Sets up the engine state that tests rely on, which is usually done by Application.
