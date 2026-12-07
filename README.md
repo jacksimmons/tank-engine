@@ -32,7 +32,7 @@ A C++ graphics rendering application using OpenGL and the GUI framework "dear Im
 - [x] .NET 10 (CoreCLR) hosting, started when the first C# script is created
 - [x] Scripts built and loaded when Play starts
 - [x] `Update`, and logging to the Console
-- [ ] Entity bindings (name, transform, key input)
+- [x] Entity bindings (name, enabled, visible, transform, hierarchy, key input, destroy)
 - [ ] Exported games prebuild scripts
 ## Editor: UI
 - [x] Entity tree, with the Scene as the root
