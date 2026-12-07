@@ -121,14 +121,21 @@ namespace Tank::Editor
 	void ProjectMenuBar_::drawEdit()
 	{
 		EditorOperationManager &operations = m_editor.getOperations();
-		if (ImGui::MenuItem("Undo", "Ctrl+Z", false, operations.canUndo()))
+		// Scripts also change the scene in Play Mode, so undo/redo would conflict with them.
+		// Prevent undo/redo from working during Play Mode.
+		const bool playing = m_editor.isInPlayMode();
+
+		if (ImGui::MenuItem("Undo", "Ctrl+Z", false, !playing && operations.canUndo()))
 		{
 			operations.undoOperation();
 		}
-		if (ImGui::MenuItem("Redo", "Ctrl+Y", false, operations.canRedo()))
+		if (playing) ImGui::SetItemTooltip("Unavailable in Play Mode");
+
+		if (ImGui::MenuItem("Redo", "Ctrl+Y", false, !playing && operations.canRedo()))
 		{
 			operations.redoOperation();
 		}
+		if (playing) ImGui::SetItemTooltip("Unavailable in Play Mode");
 	}
 
 

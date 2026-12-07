@@ -66,6 +66,7 @@ namespace Tank::Editor
 		virtual void drawPanel() override;
 		constexpr int getSceneW() const noexcept { return m_sceneW; }
 		constexpr int getSceneH() const noexcept { return m_sceneH; }
+		bool isInPlayMode() const noexcept { return m_isInPlayMode; }
 		void handleKeyInput();
 		void cyclePolygonMode();
 		void cycleCullFaceMode();

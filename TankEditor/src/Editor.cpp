@@ -124,6 +124,9 @@ namespace Tank::Editor
 		// Stop the previous scene (if any) before replacing it.
 		if (m_scene) m_scene->shutdown();
 
+		// The operations were performed on the old scene's entities, which are about to be destroyed.
+		m_operations.clear();
+
 		m_scene = std::move(scene);
 		Scene::s_activeScene = m_scene.get();
 	}
@@ -233,16 +236,36 @@ namespace Tank::Editor
 		// An undo now would be overwritten by the next frame of the drag.
 		if (ImGui::IsAnyItemActive()) return;
 
+		// Scripts also change the scene in Play Mode, so undo/redo would conflict with them.
+		// Disable this shortcut, so undo/redo don't work in Play Mode.
+		if (isInPlayMode())
+		{
+			if (undo || redo) TE_CORE_WARN("Undo and Redo are unavailable in Play Mode.");
+			return;
+		}
+
 		if (undo) m_operations.undoOperation();
 		else if (redo) m_operations.redoOperation();
 	}
 
 
+	SceneView *EditorApp::getSceneView() const
+	{
+		if (!m_projectUI) return nullptr;
+		return dynamic_cast<SceneView *>(m_projectUI->root()->transform().getChild("SceneView"));
+	}
+
+
+	bool EditorApp::isInPlayMode() const
+	{
+		const SceneView *sceneView = getSceneView();
+		return sceneView && sceneView->isInPlayMode();
+	}
+
+
 	void EditorApp::handleKeyInput()
 	{
-		if (!m_projectUI) return;
-
-		if (auto *sceneView = dynamic_cast<SceneView *>(m_projectUI->root()->transform().getChild("SceneView")))
+		if (SceneView *sceneView = getSceneView())
 		{
 			sceneView->handleKeyInput();
 		}

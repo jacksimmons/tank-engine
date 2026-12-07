@@ -29,6 +29,9 @@ namespace Tank::Editor
 		bool canUndo() const noexcept { return !m_undoableOperations.empty(); }
 		bool canRedo() const noexcept { return !m_redoableOperations.empty(); }
 
+		/// @brief Removes every operation, e.g. when the scene they were performed on is destroyed.
+		void clear() noexcept { m_undoableOperations.clear(); m_redoableOperations.clear(); }
+
 		/// @brief Performs `undo` on the top operation on the undoable operations stack,
 		/// and pops it from the stack.
 		void undoOperation();

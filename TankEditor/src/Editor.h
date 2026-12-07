@@ -16,6 +16,7 @@ namespace Tank
 namespace Tank::Editor
 {
 	class ProjectMenuBar_;
+	class SceneView;
 	class EditorApp : public Application
 	{
 	private:
@@ -46,6 +47,9 @@ namespace Tank::Editor
 		GameEntity *getProjRoot() const { return (m_projectUI ? m_projectUI->root() : nullptr); }
 		EditorScene &getProjScene() const { return *m_projectUI; }
 		EditorOperationManager &getOperations() noexcept { return m_operations; }
+		/// @brief Whether the scene is in Play Mode (running its scripts).
+		bool isInPlayMode() const;
+		/// @brief Replaces the loaded scene, and clears the undo/redo history (which belonged to the old scene).
 		void setScene(std::unique_ptr<Scene> scene);
 		/// @brief Loads the project at `path` and its scene, replacing any loaded project and UI.
 		/// This load happens at the start of the next UI step, so the current UI remains intact until then.
@@ -55,6 +59,8 @@ namespace Tank::Editor
 		virtual void uiStep() override;
 		virtual void handleKeyInput();
 	private:
+		/// @brief The project UI's SceneView, or nullptr if there isn't one.
+		SceneView *getSceneView() const;
 		/// @brief Loads the project requested by `loadProject`.
 		void loadPendingProject();
 		/// @brief Submits a dockspace filling the main viewport, which the project UI windows dock into.
