@@ -1,5 +1,6 @@
 #pragma once
 #include <assets/Resource.h>
+#include <components/interfaces/Scriptable.h>
 
 
 namespace Tank
@@ -7,22 +8,24 @@ namespace Tank
 	class GameEntity;
 
 	/// <summary>
-	/// A script which can be attached to a Node subclass.
-	/// Binds to a lua script file, which can in turn access some properties
-	/// of the Script object, such as its node.
+	/// A script which can be attached to an entity.
+	/// A wrapper for a Lua (.lua) or C# (.cs) file.
 	/// </summary>
-	class TANK_API Script final
+	class TANK_API Script : public IScriptable
 	{
 	private:
 		bool m_enabled = true;
-		GameEntity *m_entity;
 		Res m_path;
-		std::string m_scriptLines;
-		sol::state m_state;
-		Script(GameEntity *entity, const Res &scriptPath, std::string scriptLines) : m_entity(entity), m_path(scriptPath), m_scriptLines(scriptLines) {}
+	protected:
+		GameEntity *m_entity;
+		Script(GameEntity *entity, const Res &path) : m_path(path), m_entity(entity) {}
 	public:
-		~Script() = default;
+		virtual ~Script() = default;
 
+		/// <summary>
+		/// Creates a script from a file, using its extension to choose the language (.cs is C#, anything else is Lua).
+		/// Returns the script if-and-only-if it was created successfully.
+		/// </summary>
 		static std::optional<std::unique_ptr<Script>> createScript(GameEntity *entity, const Res &path);
 
 		void setEnabled(bool enabled) noexcept { m_enabled = enabled; }
@@ -30,9 +33,17 @@ namespace Tank
 
 		const Res &getPath() const noexcept { return m_path; }
 
-		void initSol();
-		void update();
-		void pushProperties();
-		void pullProperties();
+		/// <summary>
+		/// Called when Play mode starts.
+		/// </summary>
+		virtual void startup() override {}
+		/// <summary>
+		/// Called when Play mode stops.
+		/// </summary>
+		virtual void shutdown() override {}
+		/// <summary>
+		/// Called once per frame in Play mode, while the script is enabled.
+		/// </summary>
+		virtual void update() = 0;
 	};
 }

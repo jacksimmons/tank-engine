@@ -14,7 +14,7 @@ namespace Tank
 		// static so it only resolves on the first call.
 		static const fs::path coreAssetsPath = []
 		{
-			fs::path p = Dir::getExecutableDir() / "core-assets";
+			fs::path p = Dir::getModuleDir(Dir::Module::Client) / "core-assets";
 
 			std::error_code ec;
 			if (!fs::is_directory(p, ec))

@@ -9,6 +9,12 @@ jobs:
       - name: Setup
         uses: microsoft/setup-msbuild@v2
 
+      # Builds TankCSharpBindings, and C# scripts in the unit tests
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Checkout Repo
         uses: actions/checkout@v5
         with:
@@ -44,7 +50,13 @@ jobs:
           sudo apt update
           xargs sudo apt-get -y install < apt-packages.txt
           sudo pip install -r requirements.txt
-      
+
+      # Builds TankCSharpBindings, and C# scripts in the unit tests. TankEngine links libnethost.a from the SDK.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Test Editor build
         run: |
           python3 build.py gmake TankEditor

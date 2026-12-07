@@ -46,13 +46,24 @@ namespace Tank
 		return {};
 	}
 
-	fs::path Dir::getExecutableDir() noexcept
+	fs::path Dir::getModuleDir(Module module) noexcept
 	{
 #ifdef _WIN32
+		HMODULE hmodule = nullptr;
+		if (module == Module::Engine)
+		{
+			const DWORD flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+			if (!GetModuleHandleExW(flags, reinterpret_cast<LPCWSTR>(&getModuleDir), &hmodule))
+			{
+				TE_CORE_ERROR("Win32 > Failed to get Engine module directory.");
+				return {};
+			}
+		}
+
 		std::wstring buf(MAX_PATH, L'\0');
 		while (true)
 		{
-			DWORD len = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
+			DWORD len = GetModuleFileNameW(hmodule, buf.data(), static_cast<DWORD>(buf.size()));
 			if (len == 0) return {};
 			// If `buf` is at least `len` (length of the executable path excluding \0),
 			// Plus 1 for the null terminator, then the file name fitted, and so break.
@@ -62,10 +73,27 @@ namespace Tank
 		}
 		return fs::path(buf).parent_path();
 #else
-		std::error_code ec;
-		fs::path exe = fs::read_symlink("/proc/self/exe", ec);
-		if (ec) return {};
-		return exe.parent_path();
+		if (module == Module::Client)
+		{
+			Dl_info info;
+			if (dladdr(reinterpret_cast<void *>(&getEngineDir), &info) == 0 || !info.dli_fname)
+			{
+				TE_CORE_ERROR(std::format("Linux > Failed to get Engine module directory"));
+				return {};
+			}
+			return fs::absolute(info.dli_fname).parent_path();
+		}
+		else
+		{
+			std::error_code ec;
+			fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+			if (ec)
+			{
+				TE_CORE_ERROR(std::format("Linux > Failed to get Client executable directory: {}", ec.message()));
+				return {};
+			}
+			return exe.parent_path();
+		}
 #endif
 	}
 }

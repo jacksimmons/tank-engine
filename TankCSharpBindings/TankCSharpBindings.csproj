@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The C# API that Tank scripts are written against, and the managed half of the engine's
+    .NET host (see TankEngine/src/scripting/CSharpHost.cpp).
+    TankEngine builds this into its bin directory whenever it changes (see premake/dotnet.lua).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Tank</RootNamespace>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Writes TankCSharpBindings.runtimeconfig.json, which the engine starts .NET with -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- API documentation, shown by IDEs while writing scripts -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Builds for this project go into /bin/{$(MSBuildProjectName)}/{$(Configuration)} -->
+    <OutputPath>$(MSBuildThisFileDirectory)../Builds/bin/$(MSBuildProjectName)/$(Configuration)/</OutputPath>
+    <!--
+      As this project is built during the C++ build, it inherits the C++ toolchain's LIB environment variable,
+      and the C# compiler warns about any LIB paths that don't exist (CS1668).
+      This project finds no references through LIB, so ignore this.
+    -->
+    <NoWarn>$(NoWarn);CS1668</NoWarn>
+  </PropertyGroup>
+
+</Project>

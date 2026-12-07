@@ -57,8 +57,12 @@ the 16 that OpenGL 4.3 guarantees.
 
 To check a GPU on Linux, run `glxinfo -B` (from `mesa-utils`) and look at "Max core profile version".
 
+- **C# scripts:** 
+- Projects that use C# scripting need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build the scripts.
+
 ## Building
-- **All platforms:** Git (with submodules), and a C++23 compiler with `std::format`.
+- **All platforms:** Git (with submodules), a C++23 compiler with `std::format`, and the
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (which builds the C# scripting API, `TankCSharpBindings`).
 - **Windows:** Visual Studio 2026 with the "Desktop development with C++" workload.
 - **Linux:** GCC 13 or newer (the first with `std::format`), `make`, `perl`, the packages in `apt-packages.txt`,
 and Python 3.12 or newer for `build.py` (with `pip install -r requirements.txt`).
@@ -85,9 +89,23 @@ above command with `remove`, or `purge`.
 - Example build command (Linux): `py build.py gmake`. 
 
 # Scripting
-- Lua is supported for scripting.
+- Scripts can be written in Lua or C#.
+- To attach one to an entity, enter its path in the Inspector's "Add Script" box, relative to the project's `assets` folder (e.g. `scripts/player.lua`).
+- Scripts only run in Play Mode.
+
+## Lua
 - Auto-generated documentation for [LuaLS](https://github.com/LuaLS/lua-language-server) is created under TankLuaDocs at engine runtime.
 - You need to use LuaLS to benefit from these type hints.
+
+## C#
+- Scripts must have the same class name as the file name.
+- They must also inherit from a base interop class, `Script`.
+- The engine builds the latest version of every such script upon entering Play Mode.
+- Helper interop functions:
+  - `Update`, which is run every frame.
+  - `Log.Trace`, `Log.Info`, `Log.Warn`, `Log.Error`, which sends logs to the console, via the engine logger.
+- Compile errors are shown in the Console. A script that throws an exception is stopped until Play restarts.
+- Code completion support - open `GameScripts.csproj` in your IDE (auto-generated in the project folder).
 
 # References
 ### Tutorials
@@ -113,6 +131,7 @@ above command with `remove`, or `purge`.
 - [Lua](https://github.com/lua/lua)
 - [sol2](https://github.com/ThePhd/sol2)
 - [LuaLS](https://github.com/LuaLS/lua-language-server) (type hints)
+- [.NET hosting](https://learn.microsoft.com/dotnet/core/tutorials/netcore-hosting) (C# scripts, with nethost and hostfxr)
 ### Logging
 - [spdlog](https://github.com/gabime/spdlog)
 ### JSON / Serialisation

@@ -9,8 +9,14 @@ namespace Tank::Dir
 		fs::copy_options opts = fs::copy_options::none
 	) noexcept;
 
+	enum class Module
+	{
+		Engine,
+		Client
+	};
+
 	// @brief
 	// Returns the directory containing the running executable,
 	// or an empty path if it cannot be determined.
-	TANK_API fs::path getExecutableDir() noexcept;
+	TANK_API fs::path getModuleDir(Module module) noexcept;
 }

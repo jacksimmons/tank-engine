@@ -4,27 +4,13 @@
 #include <scene/GameEntity.h>
 #include <components/Camera.h>
 #include <Log.h>
-#include "Script.h"
-#include "ScriptManager.h"
+#include "LuaScript.h"
 #include "UserTypes.h"
 
 
 namespace Tank
 {
-	std::optional<std::unique_ptr<Script>> Script::createScript(GameEntity *entity, const Res &path)
-	{
-		// Try to load lua file
-		ScriptData data = ScriptManager::addScript(path);
-		if (data.getContents() == "") return {};
-
-		// Interpret script with sol2
-		Script *script = new Script(entity, path, data.getContents());
-		script->initSol();
-		return std::unique_ptr<Script>(script);
-	}
-
-
-	void Script::initSol()
+	void LuaScript::initSol()
 	{
 		m_state.open_libraries(sol::lib::base, sol::lib::package);
 		auto result = m_state.safe_script(m_scriptLines, sol::script_pass_on_error);
@@ -41,7 +27,7 @@ namespace Tank
 	}
 
 
-	void Script::update()
+	void LuaScript::update()
 	{
 		// Push properties to Lua from C++
 		pushProperties();
@@ -56,13 +42,13 @@ namespace Tank
 	}
 
 
-	void Script::pushProperties()
+	void LuaScript::pushProperties()
 	{
 		m_state["entity"] = m_entity;
 	}
 
 
-	void Script::pullProperties()
+	void LuaScript::pullProperties()
 	{
 	}
 }

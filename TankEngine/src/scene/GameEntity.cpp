@@ -86,6 +86,11 @@ namespace Tank
 		if (m_started) return;
 		m_started = true;
 
+		for (const auto &script : m_scripts)
+		{
+			script->startup();
+		}
+
 		for (auto const &child : transform().m_children)
 		{
 			child->startup();
@@ -98,6 +103,11 @@ namespace Tank
 		if (!isEnabled()) return;
 		if (!m_started) return;
 		m_started = false;
+
+		for (const auto &script : m_scripts)
+		{
+			script->shutdown();
+		}
 
 		for (auto const &child : transform().m_children)
 		{

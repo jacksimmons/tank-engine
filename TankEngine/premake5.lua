@@ -36,6 +36,7 @@ project "TankEngine"
 		wks .. "include/lua",
 		wks .. "include/entt/src",
 		wks .. "vendor",
+		wks .. "vendor/dotnet/include",
 	}
 
 	files {
@@ -63,6 +64,9 @@ project "TankEngine"
 	LinkGLFW()
 	LinkOpenGL()
 	LinkAssimp(wks .. "lib", engineBin)
+	-- Link .NET runtime and C# bindings, and bundle them in with the engine
+	LinkNetHost(wks, engineBin)
+	BuildCSharpBindings(wks, engineBin)
 
 	-- PCH
 	pchheader "tepch.h"

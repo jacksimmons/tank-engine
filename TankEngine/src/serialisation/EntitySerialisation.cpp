@@ -228,7 +228,11 @@ namespace Tank
 		// Scripts
 		for (const auto &script : data["scripts"].get<std::vector<std::string>>())
 		{
-			outEntity.addScript(Script::createScript(&outEntity, Res::decode(script)).value());
+			// Scripts that can't be created (e.g. their file was deleted) aren't added.
+			if (auto created = Script::createScript(&outEntity, Res::decode(script)))
+			{
+				outEntity.addScript(std::move(created.value()));
+			}
 		}
 	}
 }

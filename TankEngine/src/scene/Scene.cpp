@@ -13,6 +13,7 @@
 #include <components/Sprite.h>
 #include <components/Hidden.h>
 #include <physics/Physics.h>
+#include <scripting/CSharpHost.h>
 #include <rendering/Renderer.h>
 #include <rendering/Renderer2D.h>
 #include <Shader.h>
@@ -73,6 +74,9 @@ namespace Tank
 	void Scene::shutdown()
 	{
 		if (m_root) m_root->shutdown();
+
+		// Unload all scripts when Play mode stops
+		CSharpHost::unloadScripts();
 	}
 
 
