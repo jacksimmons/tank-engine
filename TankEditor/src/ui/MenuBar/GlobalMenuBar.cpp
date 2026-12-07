@@ -1,5 +1,8 @@
 #include <glad/glad.h>
 #include <imgui/imgui.h>
+#include <fs/Dir.h>
+#include <ui/FileDialog.h>
+#include <Editor.h>
 #include "GlobalMenuBar.h"
 
 
@@ -7,10 +10,46 @@ namespace Tank::Editor
 {
 	void GlobalMenuBar_::drawMainMenuBar()
 	{
+		// If a project is loaded, this appends to its File menu.
+		if (ImGui::BeginMenu("File"))
+		{
+			drawFile();
+			ImGui::EndMenu();
+		}
 		if (ImGui::BeginMenu("System"))
 		{
 			drawSystem();
 			ImGui::EndMenu();
+		}
+	}
+
+
+	void GlobalMenuBar_::drawFile()
+	{
+		// Separate these from the project's File items, if there are any.
+		if (m_editor.getProjRoot()) ImGui::Separator();
+
+		if (ImGui::MenuItem("New Project"))
+		{
+			fs::path demoDir = Dir::getModuleDir(Dir::Module::Client) / "demo-project";
+			fs::path projectDir = FileDialog::open(FileDialog::Target::Directory);
+			if (projectDir == "") return;
+
+			// New projects start as a copy of the demo project
+			if (Dir::tryCopy(demoDir, projectDir, fs::copy_options::recursive | fs::copy_options::overwrite_existing))
+			{
+				return;
+			}
+
+			m_editor.loadProject(projectDir);
+		}
+
+		if (ImGui::MenuItem("Open Project"))
+		{
+			fs::path projectDir = FileDialog::open(FileDialog::Target::Directory);
+			if (projectDir == "") return;
+
+			m_editor.loadProject(projectDir);
 		}
 	}
 

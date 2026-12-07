@@ -39,7 +39,7 @@ namespace Tank::Editor
 
 		std::unique_ptr<Framebuffer> m_fb;
 		Tank::KeyInput *m_keyInput;
-		TranslateAxisGizmo m_translateGizmo;
+		TranslateGizmo m_translateGizmo;
 
 		// Properties for updating FPS counter at a constant frequency,
 		// rather than every frame.

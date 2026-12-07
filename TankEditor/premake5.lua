@@ -70,7 +70,7 @@ project "TankEditor"
 
 	-- PCH
 	pchheader "tepch.h"
-	pchsource "src/editor.cpp"
+	pchsource "src/Editor.cpp"
 	filter { "action:vs*" }
 		buildoptions { "/FI tepch.h" }
 

@@ -1,6 +1,7 @@
 #include <thread>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <imgui/imgui_internal.h>
 #include <imgui/backends/imgui_impl_glfw.h>
 #include <imgui/backends/imgui_impl_opengl3.h>
 #include <scene/Scene.h>
@@ -175,6 +176,10 @@ namespace Tank
 		ImGui::SetNextWindowSize(io.DisplaySize);
 
 		ImGui::Begin("##Main", nullptr, m_settings.mainWinFlags);
+
+		// The main window is the Client's background, so keep it behind all other windows.
+		// This is necessary to stop ImGui putting NoBringToFrontOnFocus windows behind this one.
+		ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());
 	}
 
 

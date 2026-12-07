@@ -1,5 +1,6 @@
 #include <GLFW/glfw3.h>
 #include <imgui/imgui.h>
+#include <imgui/imgui_internal.h>
 #include <imgui/backends/imgui_impl_opengl3.h>
 #include <imgui/backends/imgui_impl_glfw.h>
 #include <nfd.h>
@@ -23,7 +24,6 @@
 #include "ui/Hierarchy.h"
 #include "ui/inspector/Inspector.h"
 #include "ui/Profiler.h"
-#include "ui/menu/ProjectsMenu.h"
 #include "ui/MenuBar/GlobalMenuBar.h"
 #include "ui/MenuBar/ProjectMenuBar.h"
 
@@ -77,38 +77,38 @@ namespace Tank::Editor
 		m_scene = nullptr;
 		m_project = nullptr;
 
-		// Load Project (via New/Open Project)
-		auto projectsMenu = m_initUI->createEditorEntity<ProjectsMenu>(
-			"ProjectsMenu",
-			[this](const fs::path &path)
-			{
-				// Try to load the project (exit if this fails)
-				m_project = Project::loadFromDir(path);
-				if (m_project == nullptr) return;
-
-				// Update cwd to project path
-				fs::current_path(path);
-
-				// Load the scene
-				Res scenePath = m_project->getSceneRes();
-				if (Scene *rawScene = Scene::loadScene(scenePath.resolvePath()))
-				{
-					m_projectUI = std::make_unique<EditorScene>();
-					auto &ui = m_projectUI->root()->transform();
-					ui.addChild(m_projectUI->createEditorEntity<ProjectMenuBar_>("ProjectMenuBar", *this));
-					ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get()));
-					ui.addChild(m_projectUI->createEditorEntity<Console_>("Console"));
-					ui.addChild(m_projectUI->createEditorEntity<Hierarchy>("Hierarchy"));
-					ui.addChild(m_projectUI->createEditorEntity<Inspector_>("Inspector"));
-					m_projectUI->root()->preupdate();
-
-					setScene(std::unique_ptr<Scene>(rawScene));
-				}
-			}
-		);
-
+		// Projects are loaded via File > New/Open Project
 		m_initUI->root()->transform().addChild(m_initUI->createEditorEntity<GlobalMenuBar_>("GlobalMenuBar", *this));
-		m_initUI->root()->transform().addChild(std::move(projectsMenu));
+	}
+
+
+	void EditorApp::loadPendingProject()
+	{
+		const fs::path path = m_pendingProjectPath.value();
+		m_pendingProjectPath.reset();
+
+		// Try to load the project (exit if this fails)
+		m_project = Project::loadFromDir(path);
+		if (m_project == nullptr) return;
+
+		// Update cwd to project path
+		fs::current_path(path);
+
+		// Load the scene
+		Res scenePath = m_project->getSceneRes();
+		if (Scene *rawScene = Scene::loadScene(scenePath.resolvePath()))
+		{
+			m_projectUI = std::make_unique<EditorScene>();
+			auto &ui = m_projectUI->root()->transform();
+			ui.addChild(m_projectUI->createEditorEntity<ProjectMenuBar_>("ProjectMenuBar", *this));
+			ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get()));
+			ui.addChild(m_projectUI->createEditorEntity<Console_>("Console"));
+			ui.addChild(m_projectUI->createEditorEntity<Hierarchy>("Hierarchy"));
+			ui.addChild(m_projectUI->createEditorEntity<Inspector_>("Inspector"));
+			m_projectUI->root()->preupdate();
+
+			setScene(std::unique_ptr<Scene>(rawScene));
+		}
 	}
 
 
@@ -151,16 +151,69 @@ namespace Tank::Editor
 	// `uiStep` runs inside that frame, so the UI roots are updated here.
 	void EditorApp::uiStep()
 	{
-		// Update the UI root entities
+		// Load before anything is drawn, as this replaces existing project UI.
+		if (m_pendingProjectPath)
+		{
+			loadPendingProject();
+		}
+
+		// Update the UI root entities.
+		// Project UI menus come first in the main menu bar (File, View, then System, ...).
+		if (m_projectUI)
+		{
+			// Must happen before the project UI windows are submitted, so docking is possible this frame.
+			drawDockSpace();
+			m_projectUI->root()->update();
+		}
+
 		if (m_initUI)
 		{
 			m_initUI->root()->update();
 		}
+	}
 
-		if (m_projectUI)
+
+	/// @brief Lays out the project UI windows within the dockspace `dockspaceId`.
+	/// This default layout is:
+	/// - Hierarchy on the left
+	/// - Inspector on the right
+	/// - Console (and Profiler) along the bottom
+	/// - SceneView in the centre
+	static void buildDefaultDockLayout(ImGuiID dockspaceId, ImVec2 size)
+	{
+		ImGui::DockBuilderRemoveNode(dockspaceId);
+		ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
+		ImGui::DockBuilderSetNodeSize(dockspaceId, size);
+
+		// Each split takes a fraction of what remains in the centre.
+		ImGuiID centre = dockspaceId;
+		const ImGuiID left = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Left, 0.2f, nullptr, &centre);
+		const ImGuiID right = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Right, 0.25f, nullptr, &centre);
+		const ImGuiID bottom = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Down, 0.3f, nullptr, &centre);
+
+		// Windows that don't exist yet (e.g. Profiler) dock here once opened.
+		ImGui::DockBuilderDockWindow("Hierarchy", left);
+		ImGui::DockBuilderDockWindow("Inspector", right);
+		ImGui::DockBuilderDockWindow("Console", bottom);
+		ImGui::DockBuilderDockWindow("Profiler", bottom);
+		ImGui::DockBuilderDockWindow("SceneView", centre);
+		ImGui::DockBuilderFinish(dockspaceId);
+	}
+
+
+	void EditorApp::drawDockSpace()
+	{
+		const ImGuiViewport *viewport = ImGui::GetMainViewport();
+		const ImGuiID dockspaceId = ImGui::GetID("EditorDockSpace");
+
+		// Only build the default layout when there isn't one saved, so a user's own layout takes priority.
+		if (ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
 		{
-			m_projectUI->root()->update();
+			buildDefaultDockLayout(dockspaceId, viewport->WorkSize);
 		}
+
+		// Covers the viewport's work area, i.e. everything below the main menu bar.
+		ImGui::DockSpaceOverViewport(dockspaceId, viewport);
 	}
 
 

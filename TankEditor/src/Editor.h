@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <Application.h>
 #include <scene/EditorScene.h>
 
@@ -29,6 +30,8 @@ namespace Tank::Editor
 		// Keyboard input for the Editor only.
 		std::unique_ptr<KeyInput> m_editorInput;
 		std::unique_ptr<Project> m_project;
+		// Project to load at the start of the next UI step, if any. See `loadProject`.
+		std::optional<fs::path> m_pendingProjectPath;
 	public:
 		EditorApp();
 		~EditorApp();
@@ -40,9 +43,18 @@ namespace Tank::Editor
 		GameEntity *getProjRoot() const { return (m_projectUI ? m_projectUI->root() : nullptr); }
 		EditorScene &getProjScene() const { return *m_projectUI; }
 		void setScene(std::unique_ptr<Scene> scene);
+		/// @brief Loads the project at `path` and its scene, replacing any loaded project and UI.
+		/// This load happens at the start of the next UI step, so the current UI remains intact until then.
+		void loadProject(const fs::path &path) { m_pendingProjectPath = path; }
 	protected:
 		virtual void step() override;
 		virtual void uiStep() override;
 		virtual void handleKeyInput();
+	private:
+		/// @brief Loads the project requested by `loadProject`.
+		void loadPendingProject();
+		/// @brief Submits a dockspace filling the main viewport, which the project UI windows dock into.
+		/// Sets the layout if imgui.ini doesn't already have one.
+		void drawDockSpace();
 	};
 }
