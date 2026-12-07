@@ -157,6 +157,15 @@ namespace
 			}
 			return count;
 		}
+
+		/// @brief Whether `first` and `second` have both been logged, with `first` logged before `second`.
+		bool loggedBefore(const std::string &first, const std::string &second) const
+		{
+			const std::string logged = log.str();
+			const size_t firstPos = logged.find(first);
+			const size_t secondPos = logged.find(second);
+			return firstPos != std::string::npos && secondPos != std::string::npos && firstPos < secondPos;
+		}
 	};
 }
 
@@ -338,5 +347,298 @@ TEST_SUITE("CSharpScript")
 		play(1);
 
 		CHECK(countLogged("They can't be created with new.") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script's Start runs once, after its constructor and before its first Update")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+
+		play(3);
+
+		// Constructor (1 time) -> Start (1 time) -> Update (3 times, since 3 frames)
+		CHECK(countLogged("Lifecycle started for Tester") == 1);
+		CHECK(loggedBefore("Lifecycle constructed", "Lifecycle started for Tester"));
+		CHECK(loggedBefore("Lifecycle started for Tester", "Lifecycle updated 1 time(s)"));
+		CHECK(countLogged("Lifecycle updated") == 3);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "Restarting Play mode starts a new C# script object")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+
+		play(1);
+		scene.shutdown();
+		play(1);
+
+		// Start was called twice
+		CHECK(countLogged("Lifecycle started for Tester") == 2);
+		// The second object starts counting its updates from 1 again.
+		CHECK(countLogged("Lifecycle updated 1 time(s)") == 2);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script that throws in Start is logged, and doesn't update until Play Mode restarts")
+	{
+		addScript("scripts/StartThrower.cs");
+
+		play(3);
+
+		CHECK(countLogged("InvalidOperationException: StartThrower failed to start") == 1);
+		CHECK(countLogged("StartThrower updated") == 0);
+
+		scene.shutdown();
+		play(1);
+
+		// The new object is updated (Play Mode restarted), and throws in Start again.
+		CHECK(countLogged("InvalidOperationException: StartThrower failed to start") == 2);
+		CHECK(countLogged("StartThrower updated") == 0);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script's OnDestroy runs once when Play mode stops, and can reference its entity")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+
+		play(2);
+		CHECK(countLogged("Lifecycle destroyed") == 0);
+
+		// Scene shutdown (stopping Play Mode) triggers `OnDestroy`.
+		scene.shutdown();
+		CHECK(countLogged("Lifecycle destroyed for Tester after 2 update(s)") == 1);
+
+		// Attempting a second shutdown doesn't destroy it again.
+		scene.shutdown();
+		CHECK(countLogged("Lifecycle destroyed") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script's OnDestroy runs when its entity is destroyed in Play mode, and can reference its entity")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+
+		play(1);
+		entity->destroy();
+		// The entity is destroyed at the start of the next frame.
+		play(1);
+		entity = nullptr;
+
+		CHECK(countLogged("Lifecycle destroyed for Tester after 1 update(s)") == 1);
+		CHECK(countLogged("OnDestroy threw an exception") == 0);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script's OnDestroy runs when it's removed from its entity in Play mode")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+
+		play(1);
+		CHECK(entity->removeScript(Res("scripts/Lifecycle.cs")));
+
+		CHECK(countLogged("Lifecycle destroyed for Tester after 1 update(s)") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script's OnDestroy runs when Play mode stops, even if its entity was disabled in Play mode")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+
+		play(1);
+		entity->setEnabled(false);
+		scene.shutdown();
+
+		CHECK(countLogged("Lifecycle destroyed for Tester after 1 update(s)") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script added in Play mode runs Start before its first Update")
+	{
+		entity->setName("Tester");
+
+		play(1);
+		addScript("scripts/Lifecycle.cs");
+		play(2);
+
+		CHECK(countLogged("Lifecycle started for Tester") == 1);
+		CHECK(loggedBefore("Lifecycle started for Tester", "Lifecycle updated 1 time(s)"));
+		CHECK(countLogged("Lifecycle updated") == 2);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script on an entity disabled when Play mode starts, runs Start once its entity is enabled")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+		entity->setEnabled(false);
+
+		play(1);
+		CHECK(countLogged("Lifecycle constructed") == 0);
+
+		entity->setEnabled(true);
+		CHECK(countLogged("Lifecycle started for Tester") == 1);
+
+		// Re-enabling it doesn't start it again.
+		entity->setEnabled(false);
+		entity->setEnabled(true);
+		play(1);
+		CHECK(countLogged("Lifecycle started") == 1);
+		CHECK(countLogged("Lifecycle updated 1 time(s)") == 1);
+
+		scene.shutdown();
+		CHECK(countLogged("Lifecycle destroyed for Tester after 1 update(s)") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "Enabling an entity which was disabled when Play mode started, starts the C# scripts of its children")
+	{
+		addChild(entity, "Child", "scripts/Lifecycle.cs");
+		entity->preupdate(); // Complete the adoption
+		entity->setEnabled(false);
+
+		play(1);
+		CHECK(countLogged("Lifecycle started") == 0);
+
+		entity->setEnabled(true);
+		CHECK(countLogged("Lifecycle started for Child") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "Enabling an entity, which was disabled when Play mode started, outside Play mode doesn't start its C# scripts")
+	{
+		addScript("scripts/Lifecycle.cs");
+
+		entity->setEnabled(false);
+		entity->setEnabled(true);
+
+		CHECK(countLogged("Lifecycle constructed") == 0);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "Enabling an entity which has been destroyed, doesn't restart its C# scripts")
+	{
+		entity->setName("Tester");
+		addScript("scripts/Lifecycle.cs");
+
+		// Runs `Start`
+		play(1);
+		entity->destroy();
+		entity->setEnabled(true);
+		play(1);
+		entity = nullptr;
+
+		// Only ran `Start` and `Update` once, during `play(1)`. destroy() then setEnabled(true) didn't restart it.
+		CHECK(countLogged("Lifecycle started") == 1);
+		CHECK(countLogged("Lifecycle destroyed") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script that destroys its own entity stops the entity's other scripts")
+	{
+		entity->setName("Tester");
+		// SelfDestroyer comes first, so Lifecycle would update after it in the same frame.
+		addScript("scripts/SelfDestroyer.cs");
+		addScript("scripts/Lifecycle.cs");
+
+		play(2);
+		entity = nullptr;
+
+		// Lifecycle is destroyed (once) when SelfDestroyer destroys the entity, before it updates,
+		// and isn't recreated afterwards.
+		CHECK(countLogged("Lifecycle destroyed for Tester after 0 update(s)") == 1);
+		CHECK(countLogged("Lifecycle destroyed") == 1);
+		CHECK(countLogged("Lifecycle started") == 1);
+		CHECK(countLogged("Lifecycle updated") == 0);
+		CHECK(scene.root()->transform().getChildCount() == 0);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script that destroys its own entity in Start stops the entity's other scripts and children starting")
+	{
+		addScript("scripts/StartDestroyer.cs");
+		addScript("scripts/Lifecycle.cs");
+		addChild(entity, "Child", "scripts/Lifecycle.cs");
+		entity->preupdate(); // Complete the adoption
+
+		play(2);
+		entity = nullptr;
+
+		// Neither Lifecycle was created, so neither has an OnDestroy to run.
+		CHECK(countLogged("Lifecycle constructed") == 0);
+		CHECK(countLogged("Lifecycle destroyed") == 0);
+		CHECK(scene.root()->transform().getChildCount() == 0);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script that destroys its parent in Start stops its later siblings starting")
+	{
+		SUBCASE("When Play mode starts")
+		{
+			addChild(entity, "First", "scripts/ParentDestroyer.cs");
+			addChild(entity, "Second", "scripts/Lifecycle.cs");
+			entity->preupdate(); // Complete the adoption
+			play(1);
+		}
+		SUBCASE("When they're added in Play mode")
+		{
+			play(1);
+			addChild(entity, "First", "scripts/ParentDestroyer.cs");
+			addChild(entity, "Second", "scripts/Lifecycle.cs");
+			// In Play mode - no need to complete adoption manually
+			play(1);
+		}
+
+		// The parent is removed in the frame after it's destroyed.
+		play(1);
+		entity = nullptr;
+
+		// The later sibling (Lifecycle) never gets constructed in either case.
+		CHECK(countLogged("Lifecycle constructed") == 0);
+		CHECK(scene.root()->transform().getChildCount() == 0);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "An entity added in Play mode starts its C# scripts, which update, and are destroyed when Play mode stops")
+	{
+		play(1);
+		addChild(entity, "Child", "scripts/Lifecycle.cs");
+		play(2);
+
+		CHECK(countLogged("Lifecycle started for Child") == 1);
+		CHECK(loggedBefore("Lifecycle started for Child", "Lifecycle updated 1 time(s)"));
+		CHECK(countLogged("Lifecycle updated") == 2);
+
+		scene.shutdown();
+		CHECK(countLogged("Lifecycle destroyed for Child after 2 update(s)") == 1);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "An entity added as a child in Play mode starts its C# scripts, and is renamed if a sibling has its name")
+	{
+		entity->setName("Tester");
+
+		SUBCASE("With no index provided")
+		{
+			play(1);
+			addChild(scene.root(), "Tester", "scripts/Lifecycle.cs");
+			play(1);
+			CHECK(entity->transform().getSiblingIndex() == 0);
+		}
+		SUBCASE("With a provided index != parent.getChildCount")
+		{
+			play(1);
+			addChild(scene.root(), "Tester", "scripts/Lifecycle.cs", 0);
+			play(1);
+			CHECK(entity->transform().getSiblingIndex() == 1);
+		}
+
+		// The inserted entity is renamed (before it starts), because the name is already taken by a sibling.
+		CHECK(countLogged("Lifecycle started for Tester (0)") == 1);
+		CHECK(countLogged("Lifecycle started") == 1);
+		CHECK(countLogged("Lifecycle updated 1 time(s)") == 1);
+		CHECK(entity->name() == "Tester");
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script that throws in OnDestroy is logged, and is still destroyed")
+	{
+		addScript("scripts/DestroyThrower.cs");
+
+		play(1);
+		scene.shutdown();
+
+		CHECK(countLogged("InvalidOperationException: DestroyThrower failed to destroy") == 1);
+
+		// Restarting creates a new object, which updates as normal.
+		play(1);
+		CHECK(countLogged("DestroyThrower updated") == 2);
 	}
 }
