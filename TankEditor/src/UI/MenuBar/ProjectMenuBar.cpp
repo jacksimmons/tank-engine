@@ -10,6 +10,7 @@
 #include <UI/SceneView.h>
 #include <UI/Console.h>
 #include <UI/Profiler.h>
+#include <UI/Assets.h>
 #include <Project/Export.h>
 #include <Project/Project.h>
 #include <Serialisation/SceneSerialisation.h>
@@ -174,6 +175,11 @@ namespace Tank::Editor
 		if (spawnerMenuItem("Profiler"))
 		{
 			root->addChild(m_editor.getProjScene().createEditorEntity<Profiler_>("Profiler"));
+		}
+
+		if (spawnerMenuItem("Assets"))
+		{
+			root->addChild(m_editor.getProjScene().createEditorEntity<Assets>("Assets"));
 		}
 	}
 

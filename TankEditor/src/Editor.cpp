@@ -24,6 +24,7 @@
 #include "UI/Hierarchy.h"
 #include "UI/Inspector/Inspector.h"
 #include "UI/Profiler.h"
+#include "UI/Assets.h"
 #include "UI/MenuBar/GlobalMenuBar.h"
 #include "UI/MenuBar/ProjectMenuBar.h"
 
@@ -34,6 +35,7 @@ namespace Tank::Editor
 		"Hierarchy",
 		"Inspector",
 		"SceneView",
+		"Assets",
 		"Console"
 	};
 
@@ -102,6 +104,7 @@ namespace Tank::Editor
 			auto &ui = m_projectUI->root()->transform();
 			ui.addChild(m_projectUI->createEditorEntity<ProjectMenuBar_>("ProjectMenuBar", *this));
 			ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get(), m_operations));
+			ui.addChild(m_projectUI->createEditorEntity<Assets>("Assets"));
 			ui.addChild(m_projectUI->createEditorEntity<Console_>("Console"));
 			ui.addChild(m_projectUI->createEditorEntity<Hierarchy>("Hierarchy"));
 			ui.addChild(m_projectUI->createEditorEntity<Inspector_>("Inspector"));
@@ -182,7 +185,7 @@ namespace Tank::Editor
 	/// This default layout is:
 	/// - Hierarchy on the left
 	/// - Inspector on the right
-	/// - Console (and Profiler) along the bottom
+	/// - Assets, Console (and Profiler) along the bottom
 	/// - SceneView in the centre
 	static void buildDefaultDockLayout(ImGuiID dockspaceId, ImVec2 size)
 	{
@@ -199,6 +202,7 @@ namespace Tank::Editor
 		// Windows that don't exist yet (e.g. Profiler) dock here once opened.
 		ImGui::DockBuilderDockWindow("Hierarchy", left);
 		ImGui::DockBuilderDockWindow("Inspector", right);
+		ImGui::DockBuilderDockWindow("Assets", bottom);
 		ImGui::DockBuilderDockWindow("Console", bottom);
 		ImGui::DockBuilderDockWindow("Profiler", bottom);
 		ImGui::DockBuilderDockWindow("SceneView", centre);

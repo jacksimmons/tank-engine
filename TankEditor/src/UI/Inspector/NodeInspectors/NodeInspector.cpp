@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <Widget.h>
 #include <Colours.h>
 #include <Scene/GameEntity.h>
@@ -9,12 +11,59 @@
 #include <Scripting/Script.h>
 #include <UI/Inspector/Schema/SchemaPrimitive.h>
 #include <UI/Inspector/Schema/SchemaGlm.h>
+#include <UI/Assets.h>
 #include <Transformations/VectorSpaces.h>
 #include "NodeInspector.h"
 
 
 namespace Tank::Editor
 {
+	/// @brief Draws a box (filling the available width) that accepts script assets via drag and drop from the Assets window.
+	/// @return The path of the script dropped onto the box this frame, if any.
+	static std::optional<Res> scriptDropZone()
+	{
+		const ImVec2 size(ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight() * 1.5f);
+		ImGui::InvisibleButton("##Inspector_Script_Drop", size);
+		const ImVec2 min = ImGui::GetItemRectMin();
+		const ImVec2 max = ImGui::GetItemRectMax();
+
+		// Outline the box, with its hint text centred within it.
+		ImDrawList *drawList = ImGui::GetWindowDrawList();
+		drawList->AddRect(min, max, Colour::DISABLED, ImGui::GetStyle().FrameRounding);
+
+		// The hint is kept inside the box's padding.
+		// if it's too wide to fit, it is truncated with an ellipsis.
+		const char *hint = "Drop a script here from Assets";
+		const ImVec2 hintSize = ImGui::CalcTextSize(hint);
+		const float padding = ImGui::GetStyle().FramePadding.x;
+		const float innerMinX = min.x + padding;
+		const float innerMaxX = std::max(innerMinX, max.x - padding);
+		const float hintX = std::max(innerMinX, min.x + (size.x - hintSize.x) / 2);
+		const float hintY = min.y + (size.y - hintSize.y) / 2;
+
+		ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)Colour::DISABLED);
+		ImGui::RenderTextEllipsis(
+			drawList,
+			ImVec2(hintX, hintY), ImVec2(innerMaxX, hintY + hintSize.y),
+			innerMaxX, innerMaxX,
+			hint, nullptr, &hintSize
+		);
+		ImGui::PopStyleColor();
+
+		std::optional<Res> dropped = std::nullopt;
+		if (ImGui::BeginDragDropTarget())
+		{
+			if (const ImGuiPayload *p = ImGui::AcceptDragDropPayload(SCRIPT_ASSET_PAYLOAD_TYPE))
+			{
+				dropped = Res::decode((const char *)p->Data);
+			}
+			ImGui::EndDragDropTarget();
+		}
+
+		return dropped;
+	}
+
+
 	/// <summary>
 	/// Draws inspector section that is present for all Nodes.
 	/// </summary>
@@ -67,9 +116,11 @@ namespace Tank::Editor
 			ImGui::TextColored(Colour::DISABLED, "None");
 		}
 
-		std::optional<Res> toDetach = std::nullopt;
-		for (const Res &path : scriptPaths)
+		for (size_t i = 0; i < scriptPaths.size(); ++i)
 		{
+			const Res &path = scriptPaths[i];
+			// Each row's buttons need their own IDs, as they share labels.
+			ImGui::PushID((int)i);
 			ImGui::Text(Res::encode(path).c_str());
 			
 			ImGui::SameLine();
@@ -83,33 +134,16 @@ namespace Tank::Editor
 			{
 				m_node->removeScript(path);
 			}
+			ImGui::PopID();
 		}
 
-		// Allow user to add a new script
-		Widget::textInput(
-			"##Inspector_Add_Script",
-			"Add Script",
-			[this, &scriptPaths](std::string newPath)
+		// Allow user to attach a new script, by dropping one from the Assets window.
+		if (std::optional<Res> dropped = scriptDropZone())
+		{
+			if (auto script = Script::createScript(m_node, dropped.value()))
 			{
-				auto script = Script::createScript(m_node, Res::decode(newPath));
-				if (!script.has_value()) return;
-
-				// Check if script already exists on this node, and we need to update it
-				TE_INFO(newPath);
-				for (auto it = scriptPaths.begin(); it != scriptPaths.end(); ++it)
-				{
-					TE_INFO(Res::encode(*it));
-					if (Res::encode(*it) == newPath)
-					{
-						m_node->addScript(std::move(script.value()));
-						return;
-					}
-				}
-				
 				m_node->addScript(std::move(script.value()));
-			},
-			"",
-			ImGuiInputTextFlags_EnterReturnsTrue
-		);
+			}
+		}
 	}
 }
