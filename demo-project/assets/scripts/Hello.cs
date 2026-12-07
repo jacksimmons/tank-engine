@@ -12,7 +12,7 @@ public class Hello : Script
         // Print every 60th frame.
         if (m_frame++ % 60 == 0)
         {
-            Log.Info($"Hello from C#! (frame {m_frame})");
+            Log.Info($"Hello from {Entity.Name}! (frame {m_frame})");
         }
     }
 }

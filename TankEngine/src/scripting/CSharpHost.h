@@ -5,6 +5,8 @@
 
 namespace Tank
 {
+	class GameEntity;
+
 	/// @brief Runs C# scripts, by hosting .NET (CoreCLR) in the engine's process.
 	///
 	/// .NET starts when the first C# script is created, and stays loaded until the process exits
@@ -29,10 +31,10 @@ namespace Tank
 			Ok = 1
 		};
 
-		/// @brief Creates an object of the C# script class `className`, building and loading the
-		/// project's scripts first if they aren't loaded.
+		/// @brief Creates an object of the C# script class `className`, attached to `entity` (its
+		/// Entity property), building and loading the project's scripts first if they aren't loaded.
 		/// @return The object, or 0 if it couldn't be created (the reason is logged).
-		static ScriptId createScript(const std::string &className);
+		static ScriptId createScript(const std::string &className, const GameEntity &entity);
 		static UpdateResult updateScript(ScriptId script);
 		static void destroyScript(ScriptId script);
 

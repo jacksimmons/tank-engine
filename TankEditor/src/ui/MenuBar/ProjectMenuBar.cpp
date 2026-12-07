@@ -48,7 +48,7 @@ namespace Tank::Editor
 			// Copy demo scene to the selected path
 			TE_INFO(std::format("New scene > {}", scenePath.string()));
 			File::tryCopy(
-				Dir::getExecutableDir() / "demo-project" / "assets" / "scene.json",
+				Dir::getModuleDir(Dir::Module::Client) / "demo-project" / "assets" / "scene.json",
 				scenePath,
 				fs::copy_options::overwrite_existing
 			);

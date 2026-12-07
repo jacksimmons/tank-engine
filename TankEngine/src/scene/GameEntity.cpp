@@ -1,3 +1,4 @@
+#include <unordered_map>
 #include <GLFW/glfw3.h>
 #include <KeyInput.h>
 #include <components/Name.h>
@@ -13,6 +14,46 @@
 
 namespace Tank
 {
+	namespace
+	{
+		std::uint64_t s_nextUniqueId = 1;
+
+		/// @brief Every entity that exists, mapped to its uniqueId().
+		std::unordered_map<std::uint64_t, GameEntity *> &entitiesByUniqueId()
+		{
+			// Persistent static map, so that entities destroyed while the process exits can still self-remove.
+			static auto *entities = new std::unordered_map<std::uint64_t, GameEntity *>();
+			return *entities;
+		}
+	}
+
+
+	GameEntity::GameEntity(entt::entity handle, Scene *scene) : Entity(handle, scene), m_uniqueId(s_nextUniqueId++)
+	{
+		entitiesByUniqueId().emplace(m_uniqueId, this);
+	}
+
+
+	GameEntity::GameEntity(EntityInfo info) : Entity(info), m_uniqueId(s_nextUniqueId++)
+	{
+		entitiesByUniqueId().emplace(m_uniqueId, this);
+	}
+
+
+	GameEntity::~GameEntity()
+	{
+		entitiesByUniqueId().erase(m_uniqueId);
+	}
+
+
+	GameEntity *GameEntity::fromUniqueId(std::uint64_t uniqueId)
+	{
+		auto &entities = entitiesByUniqueId();
+		auto it = entities.find(uniqueId);
+		return it != entities.end() ? it->second : nullptr;
+	}
+
+
 	const std::string &GameEntity::name() const { return getComponent<NameComponent>().Name; }
 
 	void GameEntity::setName(const std::string &name) noexcept
@@ -121,6 +162,7 @@ namespace Tank
 		if (!m_keyInput)
 		{
 			// Create Editor KeyInput
+			// (These must match TankCSharpBindings/Source/KeyInput.cs)
 			std::vector<int> registeredKeys = {
 				// Function keys
 				GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5, GLFW_KEY_F6,
@@ -233,6 +275,17 @@ namespace Tank
 
 	void GameEntity::destroy()
 	{
-		transform().getParent()->transform().m_childrenAwaitingDisown.push_back(this);
+		GameEntity *parent = transform().getParent();
+		if (!parent)
+		{
+			TE_CORE_ERROR(std::format("Can't destroy {}, as it's the scene's root.", name()));
+			return;
+		}
+
+		// Destroying it twice would remove it (or a sibling) from its parent twice.
+		auto &awaitingDisown = parent->transform().m_childrenAwaitingDisown;
+		if (std::find(awaitingDisown.begin(), awaitingDisown.end(), this) != awaitingDisown.end()) return;
+
+		awaitingDisown.push_back(this);
 	}
 }

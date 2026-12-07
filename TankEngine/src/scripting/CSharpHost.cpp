@@ -12,6 +12,8 @@
 #include <coreclr_delegates.h>
 #include <Log.h>
 #include <fs/Dir.h>
+#include <scene/GameEntity.h>
+#include "CSharpBindings.h"
 #include "CSharpHost.h"
 
 
@@ -19,24 +21,15 @@ namespace Tank
 {
 	namespace
 	{
-		// These must match TankCSharpBindings/Source/Hosting/Host.cs.
-		enum class LogSource : std::int32_t { Engine = 0, Script = 1 };
-		enum class LogLevel : std::int32_t { Trace = 0, Info = 1, Warn = 2, Error = 3 };
-
-		/// @brief All engine functions that C# can call.
-		struct NativeFunctions
-		{
-			void (*log)(std::int32_t source, std::int32_t level, const char *message);
-		};
-
 		/// @brief All C# functions that the engine calls (in Tank.Hosting.Host).
+		/// These must exactly match in TankCSharpBindings/Source/Hosting/Host.cs.
 		/// Strings come in UTF-8 format.
 		struct ManagedFunctions
 		{
-			void (CORECLR_DELEGATE_CALLTYPE *initialise)(const NativeFunctions *native) = nullptr;
+			void (CORECLR_DELEGATE_CALLTYPE *initialise)(const CSharpBindings::NativeFunctions *native) = nullptr;
 			std::int32_t (CORECLR_DELEGATE_CALLTYPE *loadScripts)(const char *projectDir) = nullptr;
 			void (CORECLR_DELEGATE_CALLTYPE *unloadScripts)() = nullptr;
-			std::int32_t (CORECLR_DELEGATE_CALLTYPE *createScript)(const char *className) = nullptr;
+			std::int32_t (CORECLR_DELEGATE_CALLTYPE *createScript)(const char *className, CSharpBindings::EntityRef entity) = nullptr;
 			std::int32_t (CORECLR_DELEGATE_CALLTYPE *updateScript)(std::int32_t id) = nullptr;
 			void (CORECLR_DELEGATE_CALLTYPE *destroyScript)(std::int32_t id) = nullptr;
 		};
@@ -50,23 +43,6 @@ namespace Tank
 		/// @brief Whether the project's scripts are loaded.
 		/// If these fail to build or load, they aren't retried until they're unloaded.
 		State s_scriptsState = State::NotStarted;
-
-
-		void logFromCSharp(std::int32_t source, std::int32_t level, const char *message)
-		{
-			auto &logger = static_cast<LogSource>(source) == LogSource::Script ? Log::getClientLogger() : Log::getCoreLogger();
-
-			spdlog::level::level_enum spdlogLevel;
-			switch (static_cast<LogLevel>(level))
-			{
-				case LogLevel::Trace: spdlogLevel = spdlog::level::trace; break;
-				case LogLevel::Info: spdlogLevel = spdlog::level::info; break;
-				case LogLevel::Warn: spdlogLevel = spdlog::level::warn; break;
-				default: spdlogLevel = spdlog::level::err; break;
-			}
-
-			logger->log(spdlogLevel, spdlog::string_view_t(message));
-		}
 
 
 		void *loadLibrary(const char_t *path)
@@ -112,7 +88,7 @@ namespace Tank
 			int result = getFunctionPointer(typeName.c_str(), methodName.c_str(), UNMANAGEDCALLERSONLY_METHOD, nullptr, nullptr, reinterpret_cast<void **>(&out));
 			if (result != 0 || !out)
 			{
-				csErrorCodeTE_CORE_ERROR(std::format("C# > Couldn't find Tank.Hosting.Host.{} in TankCSharpBindings ({}).", method, csErrorCode(result)));
+				TE_CORE_ERROR(std::format("C# > Couldn't find Tank.Hosting.Host.{} in TankCSharpBindings ({}).", method, csErrorCode(result)));
 				return false;
 			}
 			return true;
@@ -190,8 +166,7 @@ namespace Tank
 				return false;
 			}
 
-			const NativeFunctions native = { &logFromCSharp };
-			s_managed.initialise(&native);
+			s_managed.initialise(&CSharpBindings::getNativeFunctions());
 
 			s_dotnetState = State::Running;
 			return true;
@@ -215,10 +190,10 @@ namespace Tank
 	}
 
 
-	CSharpHost::ScriptId CSharpHost::createScript(const std::string &className)
+	CSharpHost::ScriptId CSharpHost::createScript(const std::string &className, const GameEntity &entity)
 	{
 		if (!loadScripts()) return 0;
-		return s_managed.createScript(className.c_str());
+		return s_managed.createScript(className.c_str(), entity.uniqueId());
 	}
 
 

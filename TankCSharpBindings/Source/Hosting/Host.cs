@@ -2,33 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace Tank.Hosting
 {
-    // These must match the enums in TankEngine/src/scripting/CSharpHost.cpp.
-    internal enum LogSource { Engine = 0, Script = 1 }
-    internal enum LogLevel { Trace = 0, Info = 1, Warn = 2, Error = 3 }
-
-
-    /// <summary>
-    /// Engine functions that C# can call. Must match NativeFunctions in CSharpHost.cpp.
-    /// </summary>
-    [StructLayout(LayoutKind.Sequential)]
-    internal unsafe struct NativeFunctions
-    {
-        public delegate* unmanaged<int, int, byte*, void> Log;
-    }
-
-
     /// <summary>
     /// The C# functions that the engine calls (from CSharpHost.cpp), through function pointers.
     /// An exception escaping one of them would end the process, so each catches its exceptions and logs them.
     /// </summary>
     internal static unsafe class Host
     {
-        private static NativeFunctions s_native;
-
         // The project's loaded scripts, and the script objects created from them, by id (0 is never used).
         private static ScriptAssembly? s_scripts;
         private static readonly Dictionary<int, Script> s_objects = new();
@@ -38,7 +20,7 @@ namespace Tank.Hosting
         [UnmanagedCallersOnly]
         public static void Initialise(NativeFunctions* native)
         {
-            s_native = *native;
+            NativeBindings.Initialise(*native);
         }
 
 
@@ -86,11 +68,12 @@ namespace Tank.Hosting
 
 
         /// <summary>
-        /// Creates an object of the script class named <paramref name="className"/>.
+        /// Creates an object of the script class named <paramref name="className"/>, attached to the
+        /// entity whose unique ID is <paramref name="entity"/>.
         /// Returns its id, or 0 if it couldn't be created.
         /// </summary>
         [UnmanagedCallersOnly]
-        public static int CreateScript(byte* className)
+        public static int CreateScript(byte* className, ulong entity)
         {
             string name = Utf8ToString(className);
             try
@@ -104,7 +87,7 @@ namespace Tank.Hosting
                 Type? type = s_scripts.FindScriptClass(name);
                 if (type == null) return 0;
 
-                var script = (Script)Activator.CreateInstance(type)!;
+                Script script = Script.Create(type, new GameEntity(entity));
                 int id = s_nextObjectId++;
                 s_objects.Add(id, script);
                 return id;
@@ -159,20 +142,14 @@ namespace Tank.Hosting
         /// </summary>
         internal static void Log(LogSource source, LogLevel level, string message)
         {
-            if (s_native.Log == null)
+            if (!NativeBindings.IsInitialised)
             {
                 // The engine hasn't initialised C# (which it should do before calling anything else)
                 Console.Error.WriteLine(message);
                 return;
             }
 
-            // Null-terminated UTF-8 string as bytes
-            byte[] utf8 = new byte[Encoding.UTF8.GetByteCount(message) + 1];
-            Encoding.UTF8.GetBytes(message, utf8);
-            fixed (byte* p = utf8)
-            {
-                s_native.Log((int)source, (int)level, p);
-            }
+            NativeBindings.Log(source, level, message);
         }
 
 

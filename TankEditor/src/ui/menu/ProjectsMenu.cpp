@@ -13,7 +13,7 @@ namespace Tank::Editor
     {
         if (ImGui::Button("New Project"))
         {
-            fs::path demoDir = Dir::getExecutableDir() / "demo-project";
+            fs::path demoDir = Dir::getModuleDir(Dir::Module::Client) / "demo-project";
             fs::path projectDir = FileDialog::open(FileDialog::Target::Directory);
             if (projectDir == "") return;
 

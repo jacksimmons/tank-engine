@@ -54,13 +54,16 @@ namespace Tank
 
 	void CSharpScript::createObject()
 	{
-		m_object = CSharpHost::createScript(m_className);
+		m_object = CSharpHost::createScript(m_className, *m_entity);
 		m_failed = m_object == 0;
 	}
 
 
 	void CSharpScript::destroyObject()
 	{
+		// Scripts that never ran (or failed to start) have no object to destroy.
+		if (m_object == 0) return;
+
 		CSharpHost::destroyScript(m_object);
 		m_object = 0;
 	}
