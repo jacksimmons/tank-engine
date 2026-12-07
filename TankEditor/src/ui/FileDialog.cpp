@@ -6,15 +6,15 @@ static std::string handleResult(nfdresult_t result, nfdchar_t **outPath)
 {
     switch (result)
     {
-        case NFD_OKAY:
-            TE_INFO( std::format("File dialog outputted path {}", *outPath) );
-            return *outPath;
-        case NFD_CANCEL:
-            TE_INFO( "User cancelled dialog" );
-            return "";
-        default:
-            TE_INFO( std::format("NFD error: {}", NFD_GetError()) );
-            return "";
+    case NFD_OKAY:
+        TE_INFO( std::format("File dialog outputted path {}", *outPath) );
+        return *outPath;
+    case NFD_CANCEL:
+        TE_INFO( "User cancelled dialog" );
+        return "";
+    default:
+        TE_INFO( std::format("NFD error: {}", NFD_GetError()) );
+        return "";
     }
 }
 
@@ -30,12 +30,12 @@ namespace Tank
 
         switch (target)
         {
-            case FileDialog::Target::File:
-                result = NFD_OpenDialog(NULL, NULL, &outPath);
-                break;
-            case FileDialog::Target::Directory:
-                result = NFD_PickFolder(NULL, &outPath);
-                break;
+        case FileDialog::Target::File:
+            result = NFD_OpenDialog(NULL, NULL, &outPath);
+            break;
+        case FileDialog::Target::Directory:
+            result = NFD_PickFolder(NULL, &outPath);
+            break;
         }
 
         return handleResult(result, &outPath);
