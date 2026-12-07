@@ -56,6 +56,7 @@ namespace Tank::Editor
 			glm::ivec2 stdViewportSize,
 			glm::ivec2 fbViewportSize,
 			Tank::KeyInput *keyInput,
+			EditorOperationManager &operations,
 			bool alwaysPlayMode = false
 		);
 

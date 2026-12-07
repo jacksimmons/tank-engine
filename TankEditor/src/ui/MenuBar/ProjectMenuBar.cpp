@@ -28,6 +28,11 @@ namespace Tank::Editor
 			drawFile();
 			ImGui::EndMenu();
 		}
+		if (ImGui::BeginMenu("Edit"))
+		{
+			drawEdit();
+			ImGui::EndMenu();
+		}
 		if (ImGui::BeginMenu("View"))
 		{
 			drawView();
@@ -109,6 +114,20 @@ namespace Tank::Editor
 			assert(inspector != nullptr);
 
 			inspector->m_selectedEntity = nullptr;
+		}
+	}
+
+
+	void ProjectMenuBar_::drawEdit()
+	{
+		EditorOperationManager &operations = m_editor.getOperations();
+		if (ImGui::MenuItem("Undo", "Ctrl+Z", false, operations.canUndo()))
+		{
+			operations.undoOperation();
+		}
+		if (ImGui::MenuItem("Redo", "Ctrl+Y", false, operations.canRedo()))
+		{
+			operations.redoOperation();
 		}
 	}
 

@@ -9,6 +9,7 @@ namespace Tank::Editor
 	{
 	private:
 		void drawFile();
+		void drawEdit();
 		void drawView();
 
 		bool spawnerMenuItem(const std::string &nodeName);

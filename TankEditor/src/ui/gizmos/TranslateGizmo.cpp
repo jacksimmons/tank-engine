@@ -3,6 +3,7 @@
 #include <cmath>
 #include <optional>
 #include <imgui.h>
+#include <glm/gtc/epsilon.hpp>
 #include <components/Transform.h>
 #include <scene/GameEntity.h>
 #include <scene/SceneCamera.h>
@@ -10,6 +11,7 @@
 #include <math/Line.h>
 #include <math/Ray.h>
 #include <transformations/VectorSpaces.h>
+#include <ui/OperationManagement/TranslateAxisGizmoOperation.h>
 #include "TranslateGizmo.h"
 
 
@@ -23,6 +25,12 @@ namespace
 	constexpr float ORIGIN_RADIUS = 4.0f;
 	/// @brief How close the mouse must be to an arrow to grab it.
 	constexpr float PICK_RADIUS = 8.0f;
+	/// @brief A drag which moves the entity less than this (on every axis) is treated as a click.
+	/// Any such clicks do not move the entity.
+	/// Even if the mouse doesn't move, converting an entity's translation to world space and back
+	/// (the gizmo does this for entities with a parent) can move it slightly, due to floating point
+	/// rounding error - this can cause a perfectly still click to still be considered a drag.
+	constexpr float CLICK_TOLERANCE = 1e-5f;
 
 	const std::array<glm::vec3, 3> AXES = { glm::vec3(1, 0, 0), glm::vec3(0, 1, 0), glm::vec3(0, 0, 1) };
 	const std::array<ImU32, 3> AXIS_COLOURS = {
@@ -46,9 +54,38 @@ namespace Tank::Editor
 	}
 
 
-	void TranslateGizmo::stopDragging() noexcept
+	void TranslateGizmo::stopDragging()
 	{
 		m_axisGizmo.stopDragging();
+	}
+
+
+	void TranslateGizmo::TranslateAxisGizmo::stopDragging()
+	{
+		if (!isDragging()) return;
+
+		const std::uint64_t entityId = m_dragEntityId;
+		const glm::vec3 before = m_dragStartTranslation;
+		m_dragAxis = -1;
+		m_dragEntityId = 0;
+
+		// The entity may have been destroyed mid-drag (e.g. by a script in Play Mode).
+		GameEntity *entity = GameEntity::fromUniqueId(entityId);
+		if (!entity) return;
+
+		const glm::vec3 after = entity->transform().translation;
+		// If all components of the vector difference are less than CLICK_TOLERANCE, this is considered
+		// a click, not a drag, and we do a quick undo for any drift applied.
+		if (glm::all(glm::epsilonEqual(before, after, CLICK_TOLERANCE)))
+		{
+			// Undo any drift from this click, and don't add an operation, as translation is now unchanged.
+			entity->transform().translation = before;
+			return;
+		}
+
+		// A successful drag has occurred. Store the drag as one operation, which moved `entityId` from
+		// `before` to `after`.
+		m_operations.handleOperation(std::make_unique<TranslateAxisGizmoOperation>(entityId, before, after));
 	}
 
 
@@ -57,7 +94,7 @@ namespace Tank::Editor
 		if (imImageSize.x <= 0.0f || imImageSize.y <= 0.0f) return;
 
 		// Stop dragging once the mouse is released, or if a different entity was selected mid-drag.
-		if (isDragging() && (!input.held || m_dragEntity != &entity)) stopDragging();
+		if (isDragging() && (!input.held || m_dragEntityId != entity.uniqueId())) stopDragging();
 
 		glm::mat4 PV = camera.getProjection() * camera.getView();
 		glm::mat4 invPV = glm::inverse(PV);
@@ -145,7 +182,8 @@ namespace Tank::Editor
 			if (std::optional<float> t = Line3D::closestParamOnLine(origin, AXES[hoveredAxis], rayOrigin, rayDir))
 			{
 				m_dragAxis = hoveredAxis;
-				m_dragEntity = &entity;
+				m_dragEntityId = entity.uniqueId();
+				m_dragStartTranslation = entity.transform().translation;
 				m_dragStartPos = origin;
 				m_dragStartParam = t.value();
 			}

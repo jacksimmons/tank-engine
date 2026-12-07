@@ -101,7 +101,7 @@ namespace Tank::Editor
 			m_projectUI = std::make_unique<EditorScene>();
 			auto &ui = m_projectUI->root()->transform();
 			ui.addChild(m_projectUI->createEditorEntity<ProjectMenuBar_>("ProjectMenuBar", *this));
-			ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get()));
+			ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get(), m_operations));
 			ui.addChild(m_projectUI->createEditorEntity<Console_>("Console"));
 			ui.addChild(m_projectUI->createEditorEntity<Hierarchy>("Hierarchy"));
 			ui.addChild(m_projectUI->createEditorEntity<Inspector_>("Inspector"));
@@ -158,11 +158,13 @@ namespace Tank::Editor
 		}
 
 		// Update the UI root entities.
-		// Project UI menus come first in the main menu bar (File, View, then System, ...).
+		// Project UI menus come first in the main menu bar (File, Edit, View, then System, ...).
 		if (m_projectUI)
 		{
 			// Must happen before the project UI windows are submitted, so docking is possible this frame.
 			drawDockSpace();
+			// Handle shortcuts before the UI is drawn, so (for example) the result of an undo/redo is shown this frame.
+			handleShortcuts();
 			m_projectUI->root()->update();
 		}
 
@@ -214,6 +216,25 @@ namespace Tank::Editor
 
 		// Covers the viewport's work area, i.e. everything below the main menu bar.
 		ImGui::DockSpaceOverViewport(dockspaceId, viewport);
+	}
+
+
+	void EditorApp::handleShortcuts()
+	{
+		// Global routes, so they work whichever window is focused.
+		// Note: A text input that is being edited registers its own Ctrl+Z/Ctrl+Y (to undo typing),
+		// which takes priority over these routes.
+		const ImGuiInputFlags flags = ImGuiInputFlags_RouteGlobal | ImGuiInputFlags_Repeat;
+		const bool undo = ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, flags);
+		const bool redo = ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, flags);
+
+		// Ignore them while an item is in use (e.g. mid gizmo drag), as the change it's making isn't
+		// yet a completed operation.
+		// An undo now would be overwritten by the next frame of the drag.
+		if (ImGui::IsAnyItemActive()) return;
+
+		if (undo) m_operations.undoOperation();
+		else if (redo) m_operations.redoOperation();
 	}
 
 

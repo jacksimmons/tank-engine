@@ -23,8 +23,8 @@ namespace Tank::Editor
 	};
 
 
-	SceneView::SceneView(entt::entity handle, Scene *scene, glm::ivec2 sceneViewportSize, glm::ivec2 fbViewportSize, KeyInput *keyInput, bool isPlayer)
-		: Window(handle, scene, WINDOW_OPTS), m_isPlayer(isPlayer)
+	SceneView::SceneView(entt::entity handle, Scene *scene, glm::ivec2 sceneViewportSize, glm::ivec2 fbViewportSize, KeyInput *keyInput, EditorOperationManager &operations, bool isPlayer)
+		: Window(handle, scene, WINDOW_OPTS), m_isPlayer(isPlayer), m_translateGizmo(operations)
 	{
 		m_sceneW = sceneViewportSize.x, m_sceneH = sceneViewportSize.y;
 		m_fb = std::make_unique<Framebuffer>(fbViewportSize.x, fbViewportSize.y);

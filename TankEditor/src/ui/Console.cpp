@@ -62,6 +62,8 @@ namespace Tank::Editor
 				ImGui::TextColored(
 					Colour::INFO,
 					"--- Global Keybinds ---\n"
+					"Ctrl+Z - Undo\n"
+					"Ctrl+Y - Redo\n"
 					"--- SceneView Keybinds ---\n"
 					"F1 - Cycle glPolygonMode [=FILL], LINE, POINT\n"
 					"F2 - Cycle glCullFace [=BACK], FRONT, FRONT_AND_BACK\n"

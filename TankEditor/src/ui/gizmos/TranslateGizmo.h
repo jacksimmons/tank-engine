@@ -9,6 +9,9 @@ namespace Tank
 }
 namespace Tank::Editor
 {
+	class EditorOperationManager;
+
+
 	/// @brief An arrow of the gizmo, in screen space.
 	struct ScreenArrow
 	{
@@ -43,11 +46,15 @@ namespace Tank::Editor
 		class TranslateAxisGizmo
 		{
 		private:
+			/// @brief Each finished drag is passed to this, so that it can be undone.
+			EditorOperationManager &m_operations;
 			/// @brief Index of the axis being dragged (0 = X, 1 = Y, 2 = Z), or -1 if not dragging.
 			int m_dragAxis = -1;
-			/// @brief The entity being dragged.
-			const GameEntity *m_dragEntity = nullptr;
-			/// @brief World position of the entity when the drag started.
+			/// @brief Unique ID of the entity being dragged.
+			std::uint64_t m_dragEntityId = 0;
+			/// @brief Translation (relative to the parent) of the entity when the drag started.
+			glm::vec3 m_dragStartTranslation = glm::vec3(0.0f);
+			/// @brief World position of the entity when the drag started (or restarted, after the camera moved).
 			glm::vec3 m_dragStartPos = glm::vec3(0.0f);
 			/// @brief Where the mouse ray was along the axis (from m_dragStartPos) when the drag started.
 			float m_dragStartParam = 0.0f;
@@ -58,6 +65,8 @@ namespace Tank::Editor
 			int calculateHoveredAxis(const std::array<ScreenArrow, 3> &arrows, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const;
 			bool isDragging() const noexcept { return m_dragAxis >= 0; }
 		public:
+			explicit TranslateAxisGizmo(EditorOperationManager &operations) : m_operations(operations) {}
+
 			/// @brief Draws the gizmo for `entity`, and moves it if an arrow is being dragged.
 			/// Call after drawing the scene image, in the same window.
 			/// @param camera The camera the scene image was rendered with.
@@ -65,14 +74,15 @@ namespace Tank::Editor
 			/// @param imageSize Size of the image on screen.
 			void draw(GameEntity &entity, const SceneCamera &camera, ImVec2 imageMin, ImVec2 imageSize, const TranslateGizmoInput &input);
 
-			void stopDragging() noexcept { m_dragAxis = -1; m_dragEntity = nullptr; }
+			/// @brief Ends the drag, if any, passing it to the operation manager as one operation, if successful.
+			void stopDragging();
 		};
 
 		TranslateAxisGizmo m_axisGizmo;
 	public:
-		TranslateGizmo() : m_axisGizmo() {}
+		explicit TranslateGizmo(EditorOperationManager &operations) : m_axisGizmo(operations) {}
 
 		void draw(GameEntity &entity, const SceneCamera &camera, ImVec2 imageMin, ImVec2 imageSize, const TranslateGizmoInput &input);
-		void stopDragging() noexcept;
+		void stopDragging();
 	};
 }

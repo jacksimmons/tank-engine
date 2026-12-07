@@ -1,0 +1,39 @@
+#pragma once
+
+
+namespace Tank::Editor
+{
+	struct EditorOperation
+	{
+		virtual ~EditorOperation() = default;
+		virtual void undo() = 0;
+		virtual void redo() = 0;
+	};
+
+	class EditorOperationManager
+	{
+	private:
+		/// @brief Perform A -> B -> C, then undo order is C -> B -> A.
+		std::vector<std::unique_ptr<EditorOperation>> m_undoableOperations;
+		/// @brief Perform undo C -> B -> A, then redo order is A -> B -> C.
+		std::vector<std::unique_ptr<EditorOperation>> m_redoableOperations;
+
+		/// @brief Clears redoable operations, because inserting an operation before redoing
+		/// leads to unstable behaviour.
+		void addOperation(std::unique_ptr<EditorOperation> op) { m_redoableOperations.clear(); m_undoableOperations.push_back(std::move(op)); }
+	public:
+		/// @brief Performs the operation (via ::redo), then adds it to the undoable stack.
+		/// @param op 
+		void handleOperation(std::unique_ptr<EditorOperation> op) { op->redo(); addOperation(std::move(op)); }
+
+		bool canUndo() const noexcept { return !m_undoableOperations.empty(); }
+		bool canRedo() const noexcept { return !m_redoableOperations.empty(); }
+
+		/// @brief Performs `undo` on the top operation on the undoable operations stack,
+		/// and pops it from the stack.
+		void undoOperation();
+		/// @brief Performs `redo` on the top operation on the redoable operations stack,
+		/// and pops it from the stack.
+		void redoOperation();
+	};
+}
