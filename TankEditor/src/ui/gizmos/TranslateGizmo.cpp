@@ -39,34 +39,20 @@ namespace Tank::Editor
 {
 	using namespace Vec2;
 
-	void TranslateAxisGizmo::drawArrow(ImDrawList *drawList, const ScreenArrow &arrow, ImU32 colour)
+
+	void TranslateGizmo::draw(GameEntity &entity, const SceneCamera &camera, ImVec2 imImageMin, ImVec2 imImageSize, const TranslateGizmoInput &input)
 	{
-		const glm::vec2 shaft = arrow.end - arrow.start;
-		const float length = glm::length(shaft);
-
-		// If specified, or shaft length is too short e.g. when the axis points (almost) straight at the camera,
-		// don't render the head and exit here.
-		if (!arrow.hasHead || length <= HEAD_LENGTH)
-		{
-			drawList->AddLine(toImGui(arrow.start), toImGui(arrow.end), colour, LINE_THICKNESS);
-			return;
-		}
-
-		const glm::vec2 dir = shaft / length;
-		const glm::vec2 normal = perp(dir);
-		const glm::vec2 headBase = arrow.end - dir * HEAD_LENGTH;
-
-		drawList->AddLine(toImGui(arrow.start), toImGui(arrow.end), colour, LINE_THICKNESS);
-		drawList->AddTriangleFilled(
-			toImGui(arrow.end), // Tip of the arrow
-			toImGui(headBase + normal * HEAD_HALF_WIDTH), // Jut out the arrow base in positive `normal` direction
-			toImGui(headBase - normal * HEAD_HALF_WIDTH), // Jut out the arrow base in negative `normal` direction
-			colour
-		);
+		m_axisGizmo.draw(entity, camera, imImageMin, imImageSize, input);
 	}
 
 
-	void TranslateAxisGizmo::draw(GameEntity &entity, const SceneCamera &camera, ImVec2 imImageMin, ImVec2 imImageSize, const TranslateGizmoInput &input)
+	void TranslateGizmo::stopDragging() noexcept
+	{
+		m_axisGizmo.stopDragging();
+	}
+
+
+	void TranslateGizmo::TranslateAxisGizmo::draw(GameEntity &entity, const SceneCamera &camera, ImVec2 imImageMin, ImVec2 imImageSize, const TranslateGizmoInput &input)
 	{
 		if (imImageSize.x <= 0.0f || imImageSize.y <= 0.0f) return;
 
@@ -182,7 +168,34 @@ namespace Tank::Editor
 		drawList->PopClipRect();
 	}
 
-	int TranslateAxisGizmo::calculateHoveredAxis(const std::array<ScreenArrow, 3> &arrows, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const
+	void TranslateGizmo::TranslateAxisGizmo::drawArrow(ImDrawList *drawList, const ScreenArrow &arrow, ImU32 colour)
+	{
+		const glm::vec2 shaft = arrow.end - arrow.start;
+		const float length = glm::length(shaft);
+
+		// If specified, or shaft length is too short e.g. when the axis points (almost) straight at the camera,
+		// don't render the head and exit here.
+		if (!arrow.hasHead || length <= HEAD_LENGTH)
+		{
+			drawList->AddLine(toImGui(arrow.start), toImGui(arrow.end), colour, LINE_THICKNESS);
+			return;
+		}
+
+		const glm::vec2 dir = shaft / length;
+		const glm::vec2 normal = perp(dir);
+		// Start the base at 0.5 head lengths before the end of the arrow shaft
+		const glm::vec2 headBase = arrow.end - (dir * HEAD_LENGTH * 0.5f);
+
+		drawList->AddLine(toImGui(arrow.start), toImGui(arrow.end), colour, LINE_THICKNESS);
+		drawList->AddTriangleFilled(
+			toImGui(arrow.end + (dir * HEAD_LENGTH * 0.5f)), // Set the tip of the arrow at 0.5 head lengths after the end of the arrow shaft
+			toImGui(headBase + normal * HEAD_HALF_WIDTH), // Jut out the arrow base in positive `normal` direction
+			toImGui(headBase - normal * HEAD_HALF_WIDTH), // Jut out the arrow base in negative `normal` direction
+			colour
+		);
+	}
+
+	int TranslateGizmo::TranslateAxisGizmo::calculateHoveredAxis(const std::array<ScreenArrow, 3> &arrows, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const
 	{
 		// Find the arrow under the mouse, if any.
 		int hoveredAxis = -1;
