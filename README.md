@@ -104,6 +104,9 @@ above command with `remove`, or `purge`.
 - Helper interop functions:
   - `Update`, which is run every frame.
   - `Log.Trace`, `Log.Info`, `Log.Warn`, `Log.Error`, which sends logs to the console, via the engine logger.
+  - `Entity`, the `GameEntity` the script is attached to (also usable in its constructor), with its `Name`, `Enabled`,
+  `Visible`, `Transform` (`Translation`, `Rotation`, `Scale`, `Parent`, `GetChild`), `Children`, `KeyInput` and `Destroy()`.
+- Using an entity after it's been destroyed, or from another thread (e.g. after an `await`), throws an exception.
 - Compile errors are shown in the Console. A script that throws an exception is stopped until Play restarts.
 - Code completion support - open `GameScripts.csproj` in your IDE (auto-generated in the project folder).
 
