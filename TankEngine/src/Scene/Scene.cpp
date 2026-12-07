@@ -59,13 +59,13 @@ namespace Tank
 
 	void Scene::startup()
 	{
-		if (m_root) m_root->startup();
+		if (m_root) m_root->start();
 	}
 
 
 	void Scene::shutdown()
 	{
-		if (m_root) m_root->shutdown();
+		if (m_root) m_root->stop();
 
 		// Unload all scripts when Play mode stops
 		CSharpHost::unloadScripts();

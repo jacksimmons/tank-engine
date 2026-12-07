@@ -46,6 +46,7 @@ namespace Tank
 
         /// <summary>
         /// Whether the entity's scripts (and its children, and their scripts) are updated.
+        /// Enabling an entity at Play Mode time will run its scripts' `Start`.
         /// </summary>
         public bool Enabled
         {

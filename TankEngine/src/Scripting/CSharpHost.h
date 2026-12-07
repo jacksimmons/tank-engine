@@ -21,8 +21,8 @@ namespace Tank
 		/// @brief Identifies a C# script object. <= 0 represents an invalid object.
 		using ScriptId = std::int32_t;
 
-		/// @brief Must match the return values of Tank.Hosting.Host.UpdateScript.
-		enum class UpdateResult : std::int32_t
+		/// @brief Must match the return values of Tank.Hosting.Host.(Start|Update)Script.
+		enum class ScriptMethodResult : std::int32_t
 		{
 			/// @brief The script object doesn't exist, as its scripts were unloaded.
 			Missing = -1,
@@ -35,7 +35,11 @@ namespace Tank
 		/// Entity property), building and loading the project's scripts first if they aren't loaded.
 		/// @return The object, or 0 if it couldn't be created (the reason is logged).
 		static ScriptId createScript(const std::string &className, const GameEntity &entity);
-		static UpdateResult updateScript(ScriptId script);
+		/// @brief Runs `Start` on the script provided.
+		static ScriptMethodResult startScript(ScriptId script);
+		/// @brief Runs `Update` on the script provided.
+		static ScriptMethodResult updateScript(ScriptId script);
+		/// @brief Runs `OnDestroy` on the script provided, and destroys it after.
 		static void destroyScript(ScriptId script);
 
 		/// @brief Unloads the project's scripts (destroying any script objects left).

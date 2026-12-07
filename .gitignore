@@ -46,6 +46,9 @@ Builds/bin/*
 
 audio/*
 
+# IDEs
+.vscode/
+
 # Generated in projects with C# scripts, when the engine builds them
 .tank/
 GameScripts.csproj

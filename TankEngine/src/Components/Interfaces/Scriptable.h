@@ -9,7 +9,7 @@ namespace Tank
 	class TANK_API IScriptable
 	{
 	public:
-		virtual void startup() = 0;
-		virtual void shutdown() = 0;
+		virtual void start() = 0;
+		virtual void destroy() = 0;
 	};
 }

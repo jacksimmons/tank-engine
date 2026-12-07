@@ -17,8 +17,8 @@ namespace Tank::Editor
 		virtual ~EditorEntity() = default;
 
 		virtual void drawUI() = 0;
-		virtual void startup() override;
-		virtual void shutdown() override;
+		virtual void start() override;
+		virtual void stop() override;
 		virtual void update() override;
 	};
 }

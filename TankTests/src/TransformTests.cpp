@@ -169,3 +169,43 @@ TEST_SUITE("TransformComponent::setParent")
 		CHECK(childNames(c) == std::vector<std::string>{ "D" });
 	}
 }
+
+
+TEST_SUITE("GameEntity::destroy")
+{
+	TEST_CASE_FIXTURE(TreeFixture, "Removes an entity at its next preupdate, outside Play mode")
+	{
+		GameEntity *a = add(root(), "A");
+		add(root(), "B");
+
+		a->destroy();
+		CHECK(childNames(root()) == std::vector<std::string>{ "A", "B" });
+
+		flush();
+		CHECK(childNames(root()) == std::vector<std::string>{ "B" });
+	}
+
+	TEST_CASE_FIXTURE(TreeFixture, "Removes a disabled entity")
+	{
+		GameEntity *a = add(root(), "A");
+		a->setEnabled(false);
+
+		a->destroy();
+		flush();
+
+		CHECK(root()->transform().getChildCount() == 0);
+	}
+
+	TEST_CASE_FIXTURE(TreeFixture, "Starting and stopping Play mode doesn't remove any entities")
+	{
+		GameEntity *a = add(root(), "A");
+		add(a, "C");
+
+		scene.startup();
+		scene.shutdown();
+		flush();
+
+		CHECK(childNames(root()) == std::vector<std::string>{ "A" });
+		CHECK(childNames(a) == std::vector<std::string>{ "C" });
+	}
+}

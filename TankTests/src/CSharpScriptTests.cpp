@@ -118,6 +118,24 @@ namespace
 			entity->addScript(std::move(script.value()));
 		}
 
+		/// @brief Creates an entity named `name` with the script at `scriptPath`,
+		/// to be added to `parent` (at `index`, if given).
+		/// It's added at the start of `parent`'s next update (or preupdate).
+		GameEntity *addChild(GameEntity *parent, const std::string &name, const std::string &scriptPath,
+			std::optional<size_t> index = std::nullopt)
+		{
+			std::unique_ptr<GameEntity> ownedChild = scene.createEntity();
+			GameEntity *child = ownedChild.get();
+			child->setName(name);
+
+			auto script = Script::createScript(child, Res(scriptPath));
+			REQUIRE(script.has_value());
+			child->addScript(std::move(script.value()));
+
+			parent->transform().addChild(std::move(ownedChild), index);
+			return child;
+		}
+
 		/// @brief Starts Play mode (if it hasn't already), and runs `frames` frames.
 		void play(int frames)
 		{

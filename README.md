@@ -102,7 +102,9 @@ above command with `remove`, or `purge`.
 - They must also inherit from a base interop class, `Script`.
 - The engine builds the latest version of every such script upon entering Play Mode.
 - Helper interop functions:
+  - `Start`, which runs in the same frame as script construction (right after).
   - `Update`, which is run every frame.
+  - `OnDestroy`, which is run in the same frame as script destruction (right before).
   - `Log.Trace`, `Log.Info`, `Log.Warn`, `Log.Error`, which sends logs to the console, via the engine logger.
   - `Entity`, the `GameEntity` the script is attached to (also usable in its constructor), with its `Name`, `Enabled`,
   `Visible`, `Transform` (`Translation`, `Rotation`, `Scale`, `Parent`, `GetChild`), `Children`, `KeyInput` and `Destroy()`.

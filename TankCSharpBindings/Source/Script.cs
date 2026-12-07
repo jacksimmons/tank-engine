@@ -22,6 +22,24 @@ namespace Tank
 
 
         /// <summary>
+        /// Creates a script of type <paramref name="type"/>, attached to <paramref name="entity"/>.
+        /// </summary>
+        /// <exception cref="System.Reflection.TargetInvocationException">The script's constructor threw.</exception>
+        internal static Script Create(Type type, GameEntity entity)
+        {
+            t_creatingFor = entity;
+            try
+            {
+                return (Script)Activator.CreateInstance(type)!;
+            }
+            finally
+            {
+                t_creatingFor = null;
+            }
+        }
+
+
+        /// <summary>
         /// Only to be used by the engine, to attach scripts to their entities.
         /// </summary>
         protected Script()
@@ -42,6 +60,14 @@ namespace Tank
 
 
         /// <summary>
+        /// Called once upon script creation.
+        /// </summary>
+        public virtual void Start()
+        {
+        }
+
+
+        /// <summary>
         /// Called once per frame while the scene is playing.
         /// </summary>
         public virtual void Update()
@@ -50,20 +76,11 @@ namespace Tank
 
 
         /// <summary>
-        /// Creates a script of type <paramref name="type"/>, attached to <paramref name="entity"/>.
+        /// Called when the object is destroyed.
+        /// The object is destroyed regardless of whether this throws.
         /// </summary>
-        /// <exception cref="System.Reflection.TargetInvocationException">The script's constructor threw.</exception>
-        internal static Script Create(Type type, GameEntity entity)
+        public virtual void OnDestroy()
         {
-            t_creatingFor = entity;
-            try
-            {
-                return (Script)Activator.CreateInstance(type)!;
-            }
-            finally
-            {
-                t_creatingFor = null;
-            }
         }
     }
 }

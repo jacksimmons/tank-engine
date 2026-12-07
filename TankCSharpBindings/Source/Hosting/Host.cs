@@ -107,6 +107,30 @@ namespace Tank.Hosting
 
 
         /// <summary>
+        /// Calls Start on a script object.
+        /// Returns 1 on success, 0 if it threw an exception, or -1 if the
+        /// object doesn't exist (e.g. its scripts were unloaded).
+        /// </summary>
+        [UnmanagedCallersOnly]
+        public static int StartScript(int id)
+        {
+            if (!s_objects.TryGetValue(id, out Script? script)) return -1;
+
+            try
+            {
+                script.Start();
+                return 1;
+            }
+            catch (Exception e)
+            {
+                Log(LogSource.Script, LogLevel.Error,
+                    $"C# > {script.GetType().Name}.Start threw an exception, it has been terminated until Play Mode restart: {e}");
+                return 0;
+            }
+        }
+
+
+        /// <summary>
         /// Calls Update on a script object.
         /// Returns 1 on success, 0 if it threw an exception, or -1 if the
         /// object doesn't exist (e.g. its scripts were unloaded).
@@ -130,9 +154,31 @@ namespace Tank.Hosting
         }
 
 
+        /// <summary>
+        /// Calls OnDestroy on a script object, then destroys the script,
+        /// regardless of whether OnDestroy threw an error.
+        /// </summary>
         [UnmanagedCallersOnly]
         public static void DestroyScript(int id)
         {
+            if (!s_objects.TryGetValue(id, out Script? script)) 
+            {
+                Log(LogSource.Script, LogLevel.Warn,
+                    $"C# > Attempted to call OnDestroy on non-existent script.");
+            }
+            else
+            {
+                try
+                {
+                    script.OnDestroy();
+                }
+                catch (Exception e)
+                {
+                    Log(LogSource.Script, LogLevel.Warn,
+                        $"C# > {script.GetType().Name}.OnDestroy threw an exception, it has been ignored, and the script will still be destroyed: {e}");
+                }
+            }
+
             s_objects.Remove(id);
         }
 

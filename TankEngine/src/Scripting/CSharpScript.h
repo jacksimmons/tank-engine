@@ -23,15 +23,17 @@ namespace Tank
 
 		CSharpScript(GameEntity *entity, const Res &path);
 
+		/// @brief Creates the C# object, and runs its `Start` method.
 		void createObject();
+		/// @brief Runs the C# object's OnDestroy, and destroys it.
 		void destroyObject();
 	public:
 		virtual ~CSharpScript() override;
 
 		const std::string &getClassName() const noexcept { return m_className; }
 
-		virtual void startup() override;
-		virtual void shutdown() override;
+		virtual void start() override;
 		virtual void update() override;
+		virtual void destroy() override;
 	};
 }

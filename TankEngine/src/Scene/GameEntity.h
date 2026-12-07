@@ -21,6 +21,9 @@ namespace Tank
 		std::unique_ptr<KeyInput> m_keyInput;
 		std::vector<std::unique_ptr<Script>> m_scripts;
 
+		/// @brief Whether destroy() has been called on this entity.
+		/// If so, this entity is waiting to be removed from its parent.
+		bool isAwaitingDestroy() const;
 	protected:
 		/// @brief Whether or not user scripts have started running.
 		bool m_started = false;
@@ -51,12 +54,23 @@ namespace Tank
 
 		std::vector<GameEntity *> children() const;
 
-		virtual void startup();
-		virtual void shutdown();
+		/// @brief Enables or disables this entity.
+		/// Enabling it in Play Mode triggers `Start` if it has not already run.
+		/// (E.g. it was disabled at Play Mode start)
+		virtual void setEnabled(bool enabled) override;
+
+		/// @brief Starts this entity's scripts, and its children's (when Play mode starts).
+		/// Disabled entities (and their children) aren't started until they're enabled.
+		virtual void start();
+		/// @brief Stops this entity's scripts, and its children's (when Play mode stops), running their OnDestroy.
+		/// Disabled entities are still stopped, as they may have been disabled after starting.
+		virtual void stop();
 		virtual void preupdate();
 		virtual void update();
 		/// @brief Removes this entity (and its children) from the scene, then destroys it, at the start
-		/// of its parent's next update. The scene root cannot be destroyed.
+		/// of its parent's next update frame.
+		/// Its scripts (and its children's) are stopped immediately.
+		/// The scene root cannot be destroyed.
 		virtual void destroy();
 
 		void addScript(std::unique_ptr<Script>);

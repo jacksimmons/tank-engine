@@ -42,6 +42,8 @@ namespace Tank
 
 	GameEntity::~GameEntity()
 	{
+		// Call script destructors first, before erasing the entity itself.
+		m_scripts.clear();
 		entitiesByUniqueId().erase(m_uniqueId);
 	}
 
@@ -121,7 +123,19 @@ namespace Tank
 	}
 
 
-	void GameEntity::startup()
+	void GameEntity::setEnabled(bool enabled)
+	{
+		Entity::setEnabled(enabled);
+		if (!enabled || m_started) return;
+
+		// When `enabled` is set to true, check if we are in Play Mode (parent->m_started).
+		// If so, and this entity is not awaiting destruction, then run `Start` on this entity.
+		GameEntity *parent = transform().getParent();
+		if (parent && parent->m_started && !isAwaitingDestroy()) start();
+	}
+
+
+	void GameEntity::start()
 	{
 		if (!isEnabled()) return;
 		if (m_started) return;
@@ -129,30 +143,35 @@ namespace Tank
 
 		for (const auto &script : m_scripts)
 		{
-			script->startup();
+			// A script can stop the rest from running (e.g. by destroying its entity).
+			// If this has happened (m_started is false), the rest mustn't then run.
+			if (!m_started) break;
+			script->start();
 		}
 
 		for (auto const &child : transform().m_children)
 		{
-			child->startup();
+			// A script can stop children from being `start`-able, e.g. by destroying its
+			// entity; the parent of m_children.
+			if (!m_started) break;
+			child->start();
 		}
 	}
 
 
-	void GameEntity::shutdown()
+	void GameEntity::stop()
 	{
-		if (!isEnabled()) return;
 		if (!m_started) return;
 		m_started = false;
 
 		for (const auto &script : m_scripts)
 		{
-			script->shutdown();
+			script->destroy();
 		}
 
 		for (auto const &child : transform().m_children)
 		{
-			child->shutdown();
+			child->stop();
 		}
 	}
 
@@ -209,38 +228,48 @@ namespace Tank
 	void GameEntity::preupdate()
 	{
 		// Disown all children waiting to be disowned
-		auto &tree = this->transform();
-		for (GameEntity *toDisown : tree.m_childrenAwaitingDisown)
+		auto &transform = this->transform();
+		for (GameEntity *toDisown : transform.m_childrenAwaitingDisown)
 		{
 			EventManager::invokeEvent<GameEntity *>(TANK_EVENT_ENTITY_DISOWNED, toDisown);
-			tree.m_children.erase(tree.m_children.begin() + toDisown->transform().getSiblingIndex());
+			transform.m_children.erase(transform.m_children.begin() + toDisown->transform().getSiblingIndex());
 		}
-		tree.m_childrenAwaitingDisown.clear();
+		transform.m_childrenAwaitingDisown.clear();
 
 		// Adopt all children waiting to be adopted
-		for (auto it = tree.m_childrenAwaitingAdopt.begin(); it != tree.m_childrenAwaitingAdopt.end(); ++it)
+		std::vector<GameEntity *> adoptedChildren;
+		for (auto it = transform.m_childrenAwaitingAdopt.begin(); it != transform.m_childrenAwaitingAdopt.end(); ++it)
 		{
-			std::unique_ptr<GameEntity> child = std::move(std::get<0>(*it));
-			auto index = std::get<1>(*it);
+			auto &[child, index] = *it;
+			adoptedChildren.push_back(child.get());
 
 			// Insert at `index` if provided, otherwise just push_back
 			if (index.has_value())
 			{
 				TE_CORE_TRACE(std::format("{} insert child (index {})", name(), index.value()));
-				tree.m_children.insert(tree.m_children.begin() + index.value(), std::move(child));
+				transform.m_children.insert(transform.m_children.begin() + index.value(), std::move(child));
 			}
 			else
 			{
-				TE_CORE_TRACE(std::format("{} push_back child (index {})", name(), tree.m_children.size()));
-				tree.m_children.push_back(std::move(child));
+				TE_CORE_TRACE(std::format("{} push_back child (index {})", name(), transform.m_children.size()));
+				transform.m_children.push_back(std::move(child));
 			}
 
-			GameEntity *entity = tree.m_children.back().get();
+			GameEntity *entity = adoptedChildren.back();
 			// setName sets name to NAME (0) if any siblings share its name (then NAME (1) if NAME (0) already exists, etc...)
 			entity->setName(entity->name());
 			EventManager::invokeEvent<GameEntity *>(TANK_EVENT_ENTITY_ADOPTED, entity);
 		}
-		tree.m_childrenAwaitingAdopt.clear();
+		transform.m_childrenAwaitingAdopt.clear();
+
+		// If this entity has started, start all newly adopted children.
+		for (auto child : adoptedChildren)
+		{
+			// m_started must be checked before each child, in case a child destroys this entity,
+			// in its `Start`.
+			if (!m_started) break;
+			child->start();
+		}
 	}
 
 
@@ -255,6 +284,10 @@ namespace Tank
 		{
 			for (const auto &script : m_scripts)
 			{
+				// A script can stop the rest from running (e.g. by destroying its entity).
+				// If this has happened (m_started is false), the rest mustn't then run.
+				if (!m_started) break;
+
 				if (script->getEnabled())
 				{
 					script->update();
@@ -282,10 +315,24 @@ namespace Tank
 			return;
 		}
 
-		// Destroying it twice would remove it (or a sibling) from its parent twice.
-		auto &awaitingDisown = parent->transform().m_childrenAwaitingDisown;
-		if (std::find(awaitingDisown.begin(), awaitingDisown.end(), this) != awaitingDisown.end()) return;
+		// Don't destroy an object already awaiting destruction.
+		if (isAwaitingDestroy()) return;
 
-		awaitingDisown.push_back(this);
+		// Stop its scripts (and its children's) now, rather than when it's deleted.
+		// This means their OnDestroy runs while the scene is intact, and not in the middle of the
+		// parent removing its children.
+		stop();
+
+		parent->transform().m_childrenAwaitingDisown.push_back(this);
+	}
+
+
+	bool GameEntity::isAwaitingDestroy() const
+	{
+		GameEntity *parent = transform().getParent();
+		if (!parent) return false;
+
+		const auto &awaitingDisown = parent->transform().m_childrenAwaitingDisown;
+		return std::find(awaitingDisown.begin(), awaitingDisown.end(), this) != awaitingDisown.end();
 	}
 }

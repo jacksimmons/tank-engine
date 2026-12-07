@@ -15,14 +15,15 @@ namespace Tank
 	}
 
 
-	void CSharpScript::startup()
+	void CSharpScript::start()
 	{
 		if (!m_object && !m_failed) createObject();
 	}
 
 
-	void CSharpScript::shutdown()
+	void CSharpScript::destroy()
 	{
+		// Runs OnDestroy, if the object exists.
 		destroyObject();
 		m_failed = false;
 	}
@@ -30,21 +31,21 @@ namespace Tank
 
 	void CSharpScript::update()
 	{
-		// Scripts added in Play mode will be missing their entity, so create their object here.
+		// Scripts added in Play mode weren't started with their entity, so create (and start) their object here.
 		if (!m_object && !m_failed) createObject();
 		if (!m_object) return;
 
 		switch (CSharpHost::updateScript(m_object))
 		{
-		case CSharpHost::UpdateResult::Ok:
+		case CSharpHost::ScriptMethodResult::Ok:
 			break;
-		case CSharpHost::UpdateResult::Threw:
+		case CSharpHost::ScriptMethodResult::Threw:
 			// The exception has already been logged.
 			// Stop the script, rather than re-logging the exception every frame.
 			destroyObject();
 			m_failed = true;
 			break;
-		case CSharpHost::UpdateResult::Missing:
+		case CSharpHost::ScriptMethodResult::Missing:
 			// The scripts were unloaded without stopping this script; create a new object next frame.
 			m_object = 0;
 			break;
@@ -56,6 +57,15 @@ namespace Tank
 	{
 		m_object = CSharpHost::createScript(m_className, *m_entity);
 		m_failed = m_object == 0;
+		if (m_failed) return;
+
+		if (CSharpHost::startScript(m_object) != CSharpHost::ScriptMethodResult::Ok)
+		{
+			// The exception has already been logged.
+			// Stop the script, rather than letting it update without having started.
+			destroyObject();
+			m_failed = true;
+		}
 	}
 
 

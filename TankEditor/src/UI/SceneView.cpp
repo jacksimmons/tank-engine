@@ -88,7 +88,7 @@ namespace Tank::Editor
 			// Enable all scripting (and disable all EditorNodes)
 			Scene *activeScene = Scene::s_activeScene;
 			activeScene->startup();
-			if (GameEntity *parent = transform().getParent()) parent->startup();
+			if (GameEntity *parent = transform().getParent()) parent->start();
 
 			// Only display "Stop", and allow its use, if not always in Play Mode.
 			if (!m_isPlayer && ImGui::Button("Stop"))
@@ -99,7 +99,7 @@ namespace Tank::Editor
 				Scene *activeScene = Scene::s_activeScene;
 				//activeScene->activeCamera->setFreeLook(true);
 				activeScene->shutdown();
-				if (GameEntity *parent = transform().getParent()) parent->shutdown();
+				if (GameEntity *parent = transform().getParent()) parent->stop();
 			}
 		}
 

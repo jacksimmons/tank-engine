@@ -29,6 +29,7 @@ namespace Tank
 			void (CORECLR_DELEGATE_CALLTYPE *initialise)(const CSharpBindings::NativeFunctions *native) = nullptr;
 			std::int32_t (CORECLR_DELEGATE_CALLTYPE *loadScripts)(const char *projectDir) = nullptr;
 			void (CORECLR_DELEGATE_CALLTYPE *unloadScripts)() = nullptr;
+			std::int32_t (CORECLR_DELEGATE_CALLTYPE *startScript)(std::int32_t id) = nullptr;
 			std::int32_t (CORECLR_DELEGATE_CALLTYPE *createScript)(const char *className, CSharpBindings::EntityRef entity) = nullptr;
 			std::int32_t (CORECLR_DELEGATE_CALLTYPE *updateScript)(std::int32_t id) = nullptr;
 			void (CORECLR_DELEGATE_CALLTYPE *destroyScript)(std::int32_t id) = nullptr;
@@ -160,6 +161,7 @@ namespace Tank
 				|| !getManagedFunction(getFunctionPointer, "LoadScripts", s_managed.loadScripts)
 				|| !getManagedFunction(getFunctionPointer, "UnloadScripts", s_managed.unloadScripts)
 				|| !getManagedFunction(getFunctionPointer, "CreateScript", s_managed.createScript)
+				|| !getManagedFunction(getFunctionPointer, "StartScript", s_managed.startScript)
 				|| !getManagedFunction(getFunctionPointer, "UpdateScript", s_managed.updateScript)
 				|| !getManagedFunction(getFunctionPointer, "DestroyScript", s_managed.destroyScript))
 			{
@@ -197,17 +199,24 @@ namespace Tank
 	}
 
 
-	CSharpHost::UpdateResult CSharpHost::updateScript(ScriptId script)
+	CSharpHost::ScriptMethodResult CSharpHost::startScript(ScriptId script)
 	{
-		if (s_dotnetState != State::Running) return UpdateResult::Missing;
-		return static_cast<UpdateResult>(s_managed.updateScript(script));
+		if (s_dotnetState != State::Running) return ScriptMethodResult::Missing;
+		return static_cast<ScriptMethodResult>(s_managed.startScript(script));
+	}
+
+
+	CSharpHost::ScriptMethodResult CSharpHost::updateScript(ScriptId script)
+	{
+		if (s_dotnetState != State::Running) return ScriptMethodResult::Missing;
+		return static_cast<ScriptMethodResult>(s_managed.updateScript(script));
 	}
 
 
 	void CSharpHost::destroyScript(ScriptId script)
 	{
 		if (s_dotnetState == State::Running && script != 0) s_managed.destroyScript(script);
-		else TE_CORE_WARN("C# > Destroy attempted on script ID {}, which did not exist.", script);
+		else TE_CORE_WARN("C# > OnDestroy attempted on script ID {}, which did not exist.", script);
 	}
 
 

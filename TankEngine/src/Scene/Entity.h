@@ -55,7 +55,7 @@ namespace Tank
 		std::uint32_t id() const noexcept;
 
 		bool isEnabled() const noexcept { return m_enabled; }
-		void setEnabled(bool enabled) noexcept { m_enabled = enabled; }
+		virtual void setEnabled(bool enabled) { m_enabled = enabled; }
 
 		bool isVisible() const;
 		void setVisible(bool visible);

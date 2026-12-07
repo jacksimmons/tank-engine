@@ -36,11 +36,11 @@ namespace Tank
 		/// <summary>
 		/// Called when Play mode starts.
 		/// </summary>
-		virtual void startup() override {}
+		virtual void start() override {}
 		/// <summary>
-		/// Called when Play mode stops.
+		/// Called when Play mode stops, or its entity is destroyed in Play mode.
 		/// </summary>
-		virtual void shutdown() override {}
+		virtual void destroy() override {}
 		/// <summary>
 		/// Called once per frame in Play mode, while the script is enabled.
 		/// </summary>

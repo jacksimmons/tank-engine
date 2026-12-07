@@ -7,25 +7,25 @@
 
 namespace Tank::Editor
 {
-	void EditorEntity::startup()
+	void EditorEntity::start()
 	{
 		setVisible(false);
 		for (auto *entity : children())
 		{
 			entity->setVisible(false);
 		}
-		GameEntity::startup();
+		GameEntity::start();
 	}
 
 
-	void EditorEntity::shutdown()
+	void EditorEntity::stop()
 	{
 		setVisible(true);
 		for (auto *entity : children())
 		{
 			entity->setVisible(true);
 		}
-		GameEntity::shutdown();
+		GameEntity::stop();
 	}
 
 
