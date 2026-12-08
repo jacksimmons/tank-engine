@@ -287,7 +287,7 @@ namespace Tank::Editor
 	/// This default layout is:
 	/// - Hierarchy on the left
 	/// - Inspector on the right
-	/// - Assets, Console (and Profiler) along the bottom
+	/// - Assets, Console (and Profiler, Help) along the bottom
 	/// - SceneView in the centre
 	static void buildDefaultDockLayout(ImGuiID dockspaceId, ImVec2 size)
 	{
@@ -307,6 +307,7 @@ namespace Tank::Editor
 		ImGui::DockBuilderDockWindow("Assets", bottom);
 		ImGui::DockBuilderDockWindow("Console", bottom);
 		ImGui::DockBuilderDockWindow("Profiler", bottom);
+		ImGui::DockBuilderDockWindow("Help", bottom);
 		ImGui::DockBuilderDockWindow("SceneView", centre);
 		ImGui::DockBuilderFinish(dockspaceId);
 	}
