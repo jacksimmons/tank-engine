@@ -73,11 +73,13 @@ namespace Tank
 		{
 			nfdpickfoldernargs_t args { .parentWindow = parentWindow() };
             result = NFD_PickFolderN_With(&outPath, &args);
+			break;
         }
 		case FileDialog::Target::File:
         {
 			nfdopendialognargs_t args { .parentWindow = parentWindow() };
 			result = NFD_OpenDialogN_With(&outPath, &args);
+			break;
 		}
         }
 
