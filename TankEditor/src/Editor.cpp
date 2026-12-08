@@ -9,6 +9,7 @@
 #include <Scene/Entity.h>
 #include <Scene/GameEntity.h>
 #include <Scene/Scene.h>
+#include <Serialisation/SceneSerialisation.h>
 #include <Events/EventManager.h>
 #include <Events/EditorEventID.h>
 #include <Scripting/Script.h>
@@ -54,6 +55,9 @@ namespace Tank::Editor
 	)
 	{
 		TE_INFO("Editor > Constructor");
+
+		// Must happen before anything else initialises COM on the main thread.
+		FileDialog::init();
 		TE_INFO(std::format("cwd: {}", fs::current_path().string()));
 		TE_INFO(std::format("core-assets: {}", Res::getCoreAssetsPath().string()));
 

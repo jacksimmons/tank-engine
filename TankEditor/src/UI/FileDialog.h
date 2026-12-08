@@ -25,7 +25,10 @@ namespace Tank
         /// @return The handler that was replaced (which is empty if real dialogs were being shown).
         TestHandler exchangeTestHandler(TestHandler handler);
 
-        fs::path saveAs();
+        /// @brief Initialises the file dialogs (nativefiledialog) on the calling thread, which must be same one which
+		/// draws them.
+        /// Call once on the main thread at startup, before anything else (e.g. the audio engine) initialises COM there.
+        void init();
 
         /// @brief Shows a dialog of the given kind, and waits for the user to choose a path.
         /// @return The chosen path, or an empty path if the user cancelled, or the dialog failed.

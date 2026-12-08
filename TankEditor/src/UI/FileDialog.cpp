@@ -57,12 +57,20 @@ namespace Tank
     {
         return std::exchange(s_testHandler, std::move(handler));
     }
+
+
+    void FileDialog::init()
 {
-    fs::path FileDialog::open(FileDialog::Target target)
-    {
-        if (s_testHandler)
+        // On Windows, this joins the main thread to a single-threaded COM apartment (STA), which Windows' file dialogs are
+        // meant to run in.
+		// Starting the audio engine (miniaudio) joins the calling thread to the multithreaded apartment (MTA) if COM isn't
+		// already initialised there. If it is, miniaudo just carries on.
+        // NFD_Quit is deliberately never called, so COM stays usable on the main thread until the process exits.
+        if (NFD_Init() != NFD_OKAY)
         {
-            return s_testHandler(target == FileDialog::Target::Directory ? Kind::OpenDirectory : Kind::OpenFile);
+            const char *error = NFD_GetError();
+            TE_ERROR(std::format("Failed to initialise file dialogs: {}", error ? error : "unknown"));
+        }
         }
 
 
