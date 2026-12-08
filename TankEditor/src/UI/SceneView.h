@@ -11,6 +11,9 @@ namespace Tank
 }
 namespace Tank::Editor
 {
+	class EditorApp;
+
+
 	/// <summary>
 	/// Displays a Scene in a window. Draws a Play button, that when pressed,
 	/// calls 'startup' on all Nodes. Is exempt from EditorNode properties.
@@ -21,6 +24,7 @@ namespace Tank::Editor
 		friend class EditorApp;
 
 	private:
+		EditorApp &m_editor;
 		/// <summary>
 		/// The viewport size when rendering normally.
 		/// </summary>
@@ -56,7 +60,7 @@ namespace Tank::Editor
 			glm::ivec2 stdViewportSize,
 			glm::ivec2 fbViewportSize,
 			Tank::KeyInput *keyInput,
-			EditorOperationManager &operations,
+			EditorApp &editor,
 			bool alwaysPlayMode = false
 		);
 

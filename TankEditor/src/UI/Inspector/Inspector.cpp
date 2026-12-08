@@ -59,30 +59,7 @@ namespace Tank::Editor
 				return;
 			}
 
-			// @todo Access violation after New Project (inspector stays open)
-			if (m_selectedEntity) setOutlineEnabled(m_selectedEntity, false);
-			setOutlineEnabled(node, true);
-
-			// Set the inspected entity, before trying to setup its sections
-			m_selectedEntity = node;
-
-			// Set up a section for the entity itself, then one for each component it has.
-			m_nodeInspectors.clear();
-			m_nodeInspectors.push_back(std::make_unique<NodeInspector_<GameEntity>>(node));
-			if (Scene *scene = Scene::s_activeScene)
-			{
-				if (node == scene->root())
-				{
-					m_nodeInspectors.push_back(std::make_unique<NodeInspector_<Scene>>(scene));
-				}
-			}
-
-			tryAddSection<CameraComponent>();
-			tryAddSection<DirectionalLightComponent>();
-			tryAddSection<PointLightComponent>();
-			tryAddSection<AudioComponent>();
-			tryAddSection<SpriteComponent>();
-			tryAddSection<ModelComponent>();
+			select(node);
 		});
 
 		/// <summary>
@@ -104,6 +81,37 @@ namespace Tank::Editor
 				}
 			);
 		});
+	}
+
+
+	void Inspector_::select(GameEntity *entity)
+	{
+		// @todo Access violation after New Project (inspector stays open)
+		if (m_selectedEntity) setOutlineEnabled(m_selectedEntity, false);
+
+		// Set the inspected entity, before trying to setup its sections
+		m_selectedEntity = entity;
+		m_nodeInspectors.clear();
+		if (!entity) return;
+
+		setOutlineEnabled(entity, true);
+
+		// Set up a section for the entity itself, then one for each component it has.
+		m_nodeInspectors.push_back(std::make_unique<NodeInspector_<GameEntity>>(entity));
+		if (Scene *scene = Scene::s_activeScene)
+		{
+			if (entity == scene->root())
+			{
+				m_nodeInspectors.push_back(std::make_unique<NodeInspector_<Scene>>(scene));
+			}
+		}
+
+		tryAddSection<CameraComponent>();
+		tryAddSection<DirectionalLightComponent>();
+		tryAddSection<PointLightComponent>();
+		tryAddSection<AudioComponent>();
+		tryAddSection<SpriteComponent>();
+		tryAddSection<ModelComponent>();
 	}
 
 
