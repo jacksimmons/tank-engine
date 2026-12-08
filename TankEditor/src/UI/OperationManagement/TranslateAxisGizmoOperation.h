@@ -23,5 +23,16 @@ namespace Tank::Editor
 
 		void undo() override { setTranslation(m_before); }
 		void redo() override { setTranslation(m_after); }
+
+		/// @brief Updates our entity ID with its value in `newIds`.
+		/// Use this to update a stale entity ID.
+		void remapEntityIds(const EntityIdMap &newIds) override
+		{
+			auto it = newIds.find(m_entityId);
+			if (it != newIds.end())
+			{
+				m_entityId = it->second;
+			}
+		}
 	};
 }

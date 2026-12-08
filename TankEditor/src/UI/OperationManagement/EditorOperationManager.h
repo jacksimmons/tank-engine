@@ -3,11 +3,18 @@
 
 namespace Tank::Editor
 {
+	/// @brief Maps entities' unique IDs to new ones, for when a scene's entities are recreated
+	/// (e.g. when a Play Mode snapshot is loaded).
+	using EntityIdMap = std::unordered_map<std::uint64_t, std::uint64_t>;
+
+
 	struct EditorOperation
 	{
 		virtual ~EditorOperation() = default;
 		virtual void undo() = 0;
 		virtual void redo() = 0;
+		/// @brief Replaces the unique ID of each entity this operation acts on with its value in `newIds`, if it has one.
+		virtual void remapEntityIds(const EntityIdMap &newIds) = 0;
 	};
 
 	class EditorOperationManager
@@ -31,6 +38,9 @@ namespace Tank::Editor
 
 		/// @brief Removes every operation, e.g. when the scene they were performed on is destroyed.
 		void clear() noexcept { m_undoableOperations.clear(); m_redoableOperations.clear(); }
+
+		/// @brief Calls `op->remapEntityIds` on every operation, to update stale entity IDs.
+		void remapEntityIds(const EntityIdMap &newIds);
 
 		/// @brief Performs `undo` on the top operation on the undoable operations stack,
 		/// and pops it from the stack.
