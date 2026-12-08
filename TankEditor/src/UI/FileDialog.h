@@ -6,14 +6,7 @@ namespace Tank
 {
     namespace FileDialog
     {
-        enum class Target
-        {
-            File,
-            Directory
-        };
-
-
-        /// @brief The kinds of dialog, as passed to a test handler.
+        /// @brief The kinds of dialog that can be opened.
         enum class Kind
         {
             OpenFile,
@@ -31,7 +24,11 @@ namespace Tank
         /// Used for automated UI tests, which can't operate the OS's dialogs.
         /// @return The handler that was replaced (which is empty if real dialogs were being shown).
         TestHandler exchangeTestHandler(TestHandler handler);
-        fs::path open(Target target);
+
         fs::path saveAs();
+
+        /// @brief Shows a dialog of the given kind, and waits for the user to choose a path.
+        /// @return The chosen path, or an empty path if the user cancelled, or the dialog failed.
+        fs::path open(Kind kind);
     }
 }

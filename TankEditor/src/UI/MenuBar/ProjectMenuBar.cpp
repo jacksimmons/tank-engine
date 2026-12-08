@@ -48,7 +48,7 @@ namespace Tank::Editor
 
 		if (ImGui::MenuItem("New Scene"))
 		{
-			fs::path scenePath = FileDialog::saveAs();
+			fs::path scenePath = FileDialog::open(FileDialog::Kind::SaveAs);
 			if (scenePath == "") return;
 
 			// Copy demo scene to the selected path
@@ -68,7 +68,7 @@ namespace Tank::Editor
 
 		if (ImGui::MenuItem("Open Scene"))
 		{
-			fs::path scenePath = FileDialog::open(FileDialog::Target::File);
+			fs::path scenePath = FileDialog::open(FileDialog::Kind::OpenFile);
 			if (scenePath == "") return;
 
 			TE_INFO(std::format("Open scene > {}", scenePath.string()));
@@ -82,7 +82,7 @@ namespace Tank::Editor
 
 		if (ImGui::MenuItem("Save Scene"))
 		{
-			fs::path scenePath = FileDialog::saveAs();
+			fs::path scenePath = FileDialog::open(FileDialog::Kind::SaveAs);
 			if (scenePath == "") return;
 
 			TE_INFO(std::format("Save scene > {}", scenePath.string()));
@@ -93,7 +93,7 @@ namespace Tank::Editor
 
 		if (ImGui::MenuItem("Export Project"))
 		{
-			fs::path exportPath = FileDialog::open(FileDialog::Target::Directory);
+			fs::path exportPath = FileDialog::open(FileDialog::Kind::OpenDirectory);
 			if (exportPath == "") return;
 
 			TE_INFO(std::format("Export > {}", exportPath.string()));

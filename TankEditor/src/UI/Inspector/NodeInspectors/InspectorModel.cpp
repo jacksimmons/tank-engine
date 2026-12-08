@@ -33,7 +33,7 @@ namespace Tank::Editor
 		ImGui::SameLine();
 		if (ImGui::SmallButton("..."))
 		{
-			fs::path path = FileDialog::open(FileDialog::Target::Directory);
+			fs::path path = FileDialog::open(FileDialog::Kind::OpenDirectory);
 			if (!path.empty())
 			{
 				m_node->setModelPath(path);

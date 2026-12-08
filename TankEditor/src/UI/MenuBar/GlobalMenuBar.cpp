@@ -32,7 +32,7 @@ namespace Tank::Editor
 		if (ImGui::MenuItem("New Project"))
 		{
 			fs::path demoDir = Dir::getModuleDir(Dir::Module::Client) / "demo-project";
-			fs::path projectDir = FileDialog::open(FileDialog::Target::Directory);
+			fs::path projectDir = FileDialog::open(FileDialog::Kind::OpenDirectory);
 			if (projectDir == "") return;
 
 			// New projects start as a copy of the demo project
@@ -46,7 +46,7 @@ namespace Tank::Editor
 
 		if (ImGui::MenuItem("Open Project"))
 		{
-			fs::path projectDir = FileDialog::open(FileDialog::Target::Directory);
+			fs::path projectDir = FileDialog::open(FileDialog::Kind::OpenDirectory);
 			if (projectDir == "") return;
 
 			m_editor.loadProject(projectDir);

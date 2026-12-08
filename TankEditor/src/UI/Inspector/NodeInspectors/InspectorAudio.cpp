@@ -31,7 +31,7 @@ namespace Tank::Editor
 		ImGui::SameLine();
 		if (ImGui::SmallButton("..."))
 		{
-			fs::path path = FileDialog::open(FileDialog::Target::File);
+			fs::path path = FileDialog::open(FileDialog::Kind::OpenFile);
 			if (!path.empty())
 			{
 				m_node->audioPath = path;

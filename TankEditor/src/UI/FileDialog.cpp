@@ -65,35 +65,36 @@ namespace Tank
             return s_testHandler(target == FileDialog::Target::Directory ? Kind::OpenDirectory : Kind::OpenFile);
         }
 
+
+    fs::path FileDialog::open(Kind kind)
+    {
+        if (s_testHandler) return s_testHandler(kind);
+
         nfdnchar_t *outPath = nullptr;
-        nfdresult_t result;
-		switch (target)
+		nfdresult_t result = NFD_CANCEL;
+		switch (kind)
         {
-		case FileDialog::Target::Directory:
+		case Kind::OpenDirectory:
 		{
 			nfdpickfoldernargs_t args { .parentWindow = parentWindow() };
             result = NFD_PickFolderN_With(&outPath, &args);
 			break;
         }
-		case FileDialog::Target::File:
+		case Kind::SaveAs:
+		{
+			nfdsavedialognargs_t args { .parentWindow = parentWindow() };
+			result = NFD_SaveDialogN_With(&outPath, &args);
+			break;
+		}
+		default: 
+		case Kind::OpenFile:
         {
 			nfdopendialognargs_t args { .parentWindow = parentWindow() };
 			result = NFD_OpenDialogN_With(&outPath, &args);
 			break;
 		}
-        }
-
-        return handleResult(result, outPath);
     }
 
-
-    fs::path FileDialog::saveAs()
-    {
-        if (s_testHandler) return s_testHandler(Kind::SaveAs);
-
-        nfdnchar_t *outPath = nullptr;
-        nfdsavedialognargs_t args { .parentWindow = parentWindow() };
-        nfdresult_t result = NFD_SaveDialogN_With(&outPath, &args);
         return handleResult(result, outPath);
     }
 }
