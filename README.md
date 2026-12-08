@@ -65,7 +65,7 @@ To check a GPU on Linux, run `glxinfo -B` (from `mesa-utils`) and look at "Max c
 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (which builds the C# scripting API, `TankCSharpBindings`).
 - **Windows:** Visual Studio 2026 with the "Desktop development with C++" workload.
 - **Linux:** GCC 13 or newer (the first with `std::format`), `make`, `perl`, the packages in `apt-packages.txt`,
-and Python 3.12 or newer for `build.py` (with `pip install -r requirements.txt`).
+and Python 3.12 or newer for `build.py`.
 
 # Project Setup
 - You can run `setup.py` to handle the submodule step for you.
@@ -87,6 +87,19 @@ above command with `remove`, or `purge`.
 - Premake binaries for Windows/Linux are included in the `premake` folder, but you may want/need to use your own version.  
 - Example build command (Windows): `./premake/premake5 vs2026`. 
 - Example build command (Linux): `py build.py gmake`. 
+
+# Testing
+- **Unit tests:** build and run `TankTests`.
+- **UI tests:** build `TankEditor`, then run `py run_ui_tests.py` (`python3` on Linux) from the repository root.
+It runs the automated UI tests (in `TankEditor/src/UITests`), which drive the editor with simulated mouse and keyboard
+input, then exits with code 0 if they all passed (1 otherwise).
+  - `py run_ui_tests.py <filter>` runs only the tests whose name or category contains the filter (e.g. `project`).
+  `open_project$` matches only names ending with `open_project`, `-<filter>` excludes tests, and commas combine filters.
+  - `py run_ui_tests.py --gui` opens the editor with the Test Engine window, so you can run tests by hand and watch them.
+  - `--config release` runs the Release build.
+  - The script runs `TankEditor` with `--ui-tests`, `--ui-tests=<filter>` or `--ui-tests-gui`, which can also be passed
+  to it directly.
+  - They need a display and OpenGL 4.3, so cannot be run by CI.
 
 # Scripting
 - Scripts can be written in Lua or C#.
@@ -143,6 +156,7 @@ above command with `remove`, or `purge`.
 - [nlohmann/json](https://github.com/nlohmann/json)
 ### Testing
 - [doctest](https://github.com/doctest/doctest)
+- [Dear ImGui Test Engine](https://github.com/ocornut/imgui_test_engine) (UI tests)
 ### Tooling
 - [premake](https://premake.github.io/)
 ### Misc

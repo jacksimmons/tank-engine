@@ -49,7 +49,6 @@ jobs:
         run: |
           sudo apt update
           xargs sudo apt-get -y install < apt-packages.txt
-          sudo pip install -r requirements.txt
 
       # Builds TankCSharpBindings, and C# scripts in the unit tests. TankEngine links libnethost.a from the SDK.
       - name: Setup .NET

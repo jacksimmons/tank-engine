@@ -191,6 +191,13 @@ namespace Tank
 	}
 
 
+	void Application::close(int exitCode)
+	{
+		m_exitCode = exitCode;
+		glfwSetWindowShouldClose(m_window, GLFW_TRUE);
+	}
+
+
 	void Application::run()
 	{
 		auto frameStart = std::clock();

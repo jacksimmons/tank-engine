@@ -25,8 +25,10 @@
 #include "UI/Inspector/Inspector.h"
 #include "UI/Profiler.h"
 #include "UI/Assets.h"
+#include "UI/FileDialog.h"
 #include "UI/MenuBar/GlobalMenuBar.h"
 #include "UI/MenuBar/ProjectMenuBar.h"
+#include "UITests/UITestRunner.h"
 
 
 namespace Tank::Editor
@@ -40,7 +42,7 @@ namespace Tank::Editor
 	};
 
 
-	EditorApp::EditorApp() : Application(
+	EditorApp::EditorApp(const std::vector<std::string> &args) : Application(
 		true,
 		{
 			ImGuiConfigFlags_DockingEnable,
@@ -81,6 +83,11 @@ namespace Tank::Editor
 
 		// Projects are loaded via File > New/Open Project
 		m_initUI->root()->transform().addChild(m_initUI->createEditorEntity<GlobalMenuBar_>("GlobalMenuBar", *this));
+
+		if (std::optional<UITestRunner::Request> request = UITestRunner::parseArgs(args))
+		{
+			m_uiTests = std::make_unique<UITestRunner>(*this, request.value());
+	}
 	}
 
 
@@ -117,6 +124,9 @@ namespace Tank::Editor
 
 	EditorApp::~EditorApp()
 	{
+		// Stop the tests first, as they may still be using other parts of the editor.
+		m_uiTests.reset();
+
 		if (m_scene) m_scene->shutdown();
 		if (Scene::s_activeScene == m_scene.get()) Scene::s_activeScene = nullptr;
 	}
@@ -177,6 +187,11 @@ namespace Tank::Editor
 		if (m_initUI)
 		{
 			m_initUI->root()->update();
+		}
+
+		if (m_uiTests)
+		{
+			m_uiTests->update();
 		}
 	}
 
@@ -279,8 +294,8 @@ namespace Tank::Editor
 
 namespace Tank
 {
-	std::unique_ptr<Tank::Application> createApplication()
+	std::unique_ptr<Tank::Application> createApplication(const std::vector<std::string> &args)
 	{
-		return std::make_unique<Editor::EditorApp>();
+		return std::make_unique<Editor::EditorApp>(args);
 	}
 }

@@ -19,6 +19,7 @@ namespace Tank
 	{
 	private:
 		ImGuiContext *m_context;
+		int m_exitCode = 0;
 	protected:
 		bool m_gui;
 		glm::ivec2 m_windowSize;
@@ -47,6 +48,11 @@ namespace Tank
 		virtual ~Application();
 
 		void run();
+		/// @brief Closes the application once the current frame ends.
+		/// @param exitCode The process's exit code (see `getExitCode`).
+		void close(int exitCode = 0);
+		/// @brief The code the process should exit with, as set by `close` (0 if it hasn't been called).
+		int getExitCode() const { return m_exitCode; }
 
 		const glm::ivec2 &getWindowSize() { return m_windowSize; }
 		GLFWwindow *const getWindow() { return m_window; }
@@ -54,5 +60,8 @@ namespace Tank
 	};
 
 
-	std::unique_ptr<Tank::Application> createApplication();
+	/// @brief Creates the application that `main` runs.
+	/// Each client (e.g. the editor or player) defines this.
+	/// @param args The command-line arguments, excluding the program's name.
+	std::unique_ptr<Tank::Application> createApplication(const std::vector<std::string> &args);
 }

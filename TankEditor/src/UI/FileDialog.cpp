@@ -4,6 +4,8 @@
 
 static std::string handleResult(nfdresult_t result, nfdchar_t **outPath)
 {
+    /// @brief Called instead of showing a dialog, if set (see FileDialog::setTestHandler).
+    static FileDialog::TestHandler s_testHandler;
     switch (result)
     {
     case NFD_OKAY:
@@ -19,12 +21,17 @@ static std::string handleResult(nfdresult_t result, nfdchar_t **outPath)
 }
 
 
-namespace Tank
+    FileDialog::TestHandler FileDialog::exchangeTestHandler(TestHandler handler)
+    {
+        return std::exchange(s_testHandler, std::move(handler));
+    }
 {
     fs::path FileDialog::open(FileDialog::Target target)
     {
-        nfdresult_t result;
-        std::string outPathStr;
+        if (s_testHandler)
+        {
+            return s_testHandler(target == FileDialog::Target::Directory ? Kind::OpenDirectory : Kind::OpenFile);
+        }
 
         nfdchar_t *outPath = NULL;
 
@@ -44,9 +51,7 @@ namespace Tank
 
     fs::path FileDialog::saveAs()
     {
-        nfdresult_t result;
-        std::string outPathStr;
-        nfdchar_t *outPath = NULL;
+        if (s_testHandler) return s_testHandler(Kind::SaveAs);
 
         result = NFD_SaveDialog(NULL, NULL, &outPath);
         return handleResult(result, &outPath);

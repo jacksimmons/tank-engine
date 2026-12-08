@@ -17,6 +17,7 @@ namespace Tank::Editor
 {
 	class ProjectMenuBar_;
 	class SceneView;
+	class UITestRunner;
 	class EditorApp : public Application
 	{
 	private:
@@ -36,8 +37,11 @@ namespace Tank::Editor
 		std::unique_ptr<Project> m_project;
 		// Project to load at the start of the next UI step, if any. See `loadProject`.
 		std::optional<fs::path> m_pendingProjectPath;
+		// Runs the automated UI tests, if requested via command line args (see UITestRunner).
+		std::unique_ptr<UITestRunner> m_uiTests;
 	public:
-		EditorApp();
+		/// @param args The command-line arguments, excluding the program name.
+		EditorApp(const std::vector<std::string> &args);
 		~EditorApp();
 	private:
 		/// @brief Creates a named entity in the editor's UI scene, to act as the root of a group of editor UI entities.

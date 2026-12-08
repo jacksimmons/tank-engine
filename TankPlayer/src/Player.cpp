@@ -55,7 +55,7 @@ namespace Tank
 	}
 
 
-	std::unique_ptr<Application> createApplication()
+	std::unique_ptr<Application> createApplication(const std::vector<std::string> &)
 	{
 		return std::make_unique<Player>();
 	}

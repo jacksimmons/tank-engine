@@ -17,6 +17,14 @@ project "TankEditor"
 		"GLM_ENABLE_EXPERIMENTAL",
 		"FMT_UNICODE=0",
 		"GLAD_GLAPI_EXPORT",
+
+		-- Dear ImGui Test Engine, for the automated UI tests (src/UITests).
+		-- Only the editor's copy of ImGui requires the test engine's hooks.
+		"IMGUI_ENABLE_TEST_ENGINE",
+		"IMGUI_TEST_ENGINE_ENABLE_COROUTINE_STDTHREAD_IMPL=1",
+		-- Allows tests' functions to be `std::function`s.
+		"IMGUI_TEST_ENGINE_ENABLE_STD_FUNCTION=1",
+		"IMGUI_TEST_ENGINE_ENABLE_CAPTURE=0",
 	}
 
 	includedirs {
@@ -25,6 +33,7 @@ project "TankEditor"
 		wks .. "include",
 		wks .. "include/glm",
 		wks .. "include/imgui",
+		wks .. "include/imgui_test_engine",
 		wks .. "include/sol2/include",
 		wks .. "include/lua",
 		wks .. "TankEngine/src",
@@ -35,6 +44,7 @@ project "TankEditor"
 
 	files {
 		wks .. "include/imgui/imgui*.cpp",
+		wks .. "include/imgui_test_engine/imgui_test_engine/*.cpp",
 		"src/**.h",
 		"src/**.cpp",
 	}
