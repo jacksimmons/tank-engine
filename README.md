@@ -131,7 +131,7 @@ input, then exits with code 0 if they all passed (1 otherwise).
 - [learnopengl.com](https://learnopengl.com/)
 ### UI
 - [Dear ImGui](https://github.com/ocornut/imgui)
-- [nativefiledialog](https://github.com/mlabbe/nativefiledialog)
+- [nativefiledialog-extended](https://github.com/btzy/nativefiledialog-extended)
 ### OpenGL
 - OpenGL (Khronos)
 - [GLFW](https://github.com/glfw/glfw)

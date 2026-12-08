@@ -25,6 +25,7 @@ namespace Tank
         /// An empty path acts as cancellation.
         using TestHandler = std::function<fs::path(Kind)>;
 
+
         /// @brief Replaces every dialog with `handler` (which is called instead of showing the dialog),
 		/// or shows real dialogs again if `handler` is empty (returns to normal).
         /// Used for automated UI tests, which can't operate the OS's dialogs.

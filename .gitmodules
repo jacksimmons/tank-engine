@@ -18,7 +18,7 @@
 	url = https://github.com/ThePhd/sol2
 [submodule "include/nativefiledialog"]
 	path = include/nativefiledialog
-	url = https://github.com/mlabbe/nativefiledialog
+	url = https://github.com/btzy/nativefiledialog-extended
 [submodule "include/entt"]
 	path = include/entt
 	url = https://github.com/skypjack/entt
