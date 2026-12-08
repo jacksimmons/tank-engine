@@ -5,7 +5,7 @@
 
 namespace Tank
 {
-    /// @brief Called instead of showing a dialog, if set (see FileDialog::setTestHandler).
+    /// @brief Called instead of showing a dialog, if set.
     static FileDialog::TestHandler s_testHandler;
 
 
