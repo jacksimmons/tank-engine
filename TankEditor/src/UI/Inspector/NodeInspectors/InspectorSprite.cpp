@@ -1,8 +1,7 @@
 #include <imgui.h>
 #include <Colours.h>
-#include <Widget.h>
 #include <Components/Sprite.h>
-#include <UI/FileDialog.h>
+#include <UI/Assets.h>
 #include "NodeInspector.h"
 
 
@@ -15,26 +14,12 @@ namespace Tank::Editor
 	void NodeInspector_<SpriteComponent>::draw()
 	{
 		ImGui::TextColored(Colour::TITLE, "Sprite Texture");
-		std::string texPath = Res::encode(m_node->getTexPath());
-		Widget::textInput(
-			"##Inspector_Sprite_Texture",
-			texPath,
-			[this, &texPath](const std::string &modified)
-			{
-				if (modified == texPath) return;
-				m_node->setTexPath(Resource::decode(modified));
-			},
-			texPath
-		);
+		ImGui::TextUnformatted(Res::encode(m_node->getTexPath()).c_str());
 
-		ImGui::SameLine();
-		if (ImGui::SmallButton("..."))
+		// Allow user to change the texture, by dropping one from the Assets window.
+		if (std::optional<Res> dropped = assetDropZone(AssetType::Texture))
 		{
-			fs::path path = FileDialog::open(FileDialog::Target::File);
-			if (!path.empty())
-			{
-				m_node->setTexPath(path);
-			}
+			m_node->setTexPath(dropped.value());
 		}
 	}
 }

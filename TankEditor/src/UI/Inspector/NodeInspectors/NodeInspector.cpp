@@ -1,6 +1,4 @@
-#include <algorithm>
 #include <imgui.h>
-#include <imgui_internal.h>
 #include <Widget.h>
 #include <Colours.h>
 #include <Scene/GameEntity.h>
@@ -18,52 +16,6 @@
 
 namespace Tank::Editor
 {
-	/// @brief Draws a box (filling the available width) that accepts script assets via drag and drop from the Assets window.
-	/// @return The path of the script dropped onto the box this frame, if any.
-	static std::optional<Res> scriptDropZone()
-	{
-		const ImVec2 size(ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight() * 1.5f);
-		ImGui::InvisibleButton("##Inspector_Script_Drop", size);
-		const ImVec2 min = ImGui::GetItemRectMin();
-		const ImVec2 max = ImGui::GetItemRectMax();
-
-		// Outline the box, with its hint text centred within it.
-		ImDrawList *drawList = ImGui::GetWindowDrawList();
-		drawList->AddRect(min, max, Colour::DISABLED, ImGui::GetStyle().FrameRounding);
-
-		// The hint is kept inside the box's padding.
-		// if it's too wide to fit, it is truncated with an ellipsis.
-		const char *hint = "Drop a script here from Assets";
-		const ImVec2 hintSize = ImGui::CalcTextSize(hint);
-		const float padding = ImGui::GetStyle().FramePadding.x;
-		const float innerMinX = min.x + padding;
-		const float innerMaxX = std::max(innerMinX, max.x - padding);
-		const float hintX = std::max(innerMinX, min.x + (size.x - hintSize.x) / 2);
-		const float hintY = min.y + (size.y - hintSize.y) / 2;
-
-		ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)Colour::DISABLED);
-		ImGui::RenderTextEllipsis(
-			drawList,
-			ImVec2(hintX, hintY), ImVec2(innerMaxX, hintY + hintSize.y),
-			innerMaxX, innerMaxX,
-			hint, nullptr, &hintSize
-		);
-		ImGui::PopStyleColor();
-
-		std::optional<Res> dropped = std::nullopt;
-		if (ImGui::BeginDragDropTarget())
-		{
-			if (const ImGuiPayload *p = ImGui::AcceptDragDropPayload(SCRIPT_ASSET_PAYLOAD_TYPE))
-			{
-				dropped = Res::decode((const char *)p->Data);
-			}
-			ImGui::EndDragDropTarget();
-		}
-
-		return dropped;
-	}
-
-
 	/// <summary>
 	/// Draws inspector section that is present for all Nodes.
 	/// </summary>
@@ -138,7 +90,7 @@ namespace Tank::Editor
 		}
 
 		// Allow user to attach a new script, by dropping one from the Assets window.
-		if (std::optional<Res> dropped = scriptDropZone())
+		if (std::optional<Res> dropped = assetDropZone(AssetType::Script))
 		{
 			if (auto script = Script::createScript(m_node, dropped.value()))
 			{

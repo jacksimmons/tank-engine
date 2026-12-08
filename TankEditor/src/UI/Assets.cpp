@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <imgui.h>
+#include <imgui_internal.h>
+#include <Colours.h>
 #include <Static/Time.h>
 #include "Assets.h"
 
@@ -13,11 +15,86 @@ namespace Tank::Editor
 	};
 
 
-	/// @brief Whether the file at `path` is an asset. For now, only scripts are assets.
-	static bool isAsset(const fs::path &path)
+	/// @brief Returns the type of asset the file at `path` is, or nothing if it isn't an asset.
+	static std::optional<AssetType> getAssetType(const fs::path &path)
 	{
 		const fs::path ext = path.extension();
-		return ext == ".cs" || ext == ".lua";
+		if (ext == ".cs" || ext == ".lua") return AssetType::Script;
+		if (ext == ".png") return AssetType::Texture;
+		return std::nullopt;
+	}
+
+
+	/// @brief Returns the drag-drop payload type that assets of type `type` are dragged with.
+	static const char *getPayloadType(AssetType type)
+	{
+		switch (type)
+		{
+		case AssetType::Script: return SCRIPT_ASSET_PAYLOAD_TYPE;
+		case AssetType::Texture: return TEXTURE_ASSET_PAYLOAD_TYPE;
+		}
+		return "";
+	}
+
+
+	/// @brief Returns the hint shown in a drop zone for assets of type `type`.
+	static const char *getDropHint(AssetType type)
+	{
+		switch (type)
+		{
+		case AssetType::Script: return "Drop a script here from Assets";
+		case AssetType::Texture: return "Drop a texture here from Assets";
+		}
+		return "";
+	}
+
+
+	std::optional<Res> assetDropZone(AssetType type)
+	{
+		const char *payloadType = getPayloadType(type);
+
+		// Each drop zone's ID comes from its payload type, so different types of zone don't clash.
+		const ImVec2 size(ImGui::GetContentRegionAvail().x, ImGui::GetFrameHeight() * 1.5f);
+		ImGui::PushID(payloadType);
+		ImGui::InvisibleButton("##Asset_Drop_Zone", size);
+		ImGui::PopID();
+		const ImVec2 min = ImGui::GetItemRectMin();
+		const ImVec2 max = ImGui::GetItemRectMax();
+
+		// Outline the box, with its hint text centred within it.
+		ImDrawList *drawList = ImGui::GetWindowDrawList();
+		drawList->AddRect(min, max, Colour::DISABLED, ImGui::GetStyle().FrameRounding);
+
+		// The hint is kept inside the box's padding.
+		// if it's too wide to fit, it is truncated with an ellipsis.
+		const char *hint = getDropHint(type);
+		const ImVec2 hintSize = ImGui::CalcTextSize(hint);
+		const float padding = ImGui::GetStyle().FramePadding.x;
+		const float innerMinX = min.x + padding;
+		const float innerMaxX = std::max(innerMinX, max.x - padding);
+		const float hintX = std::max(innerMinX, min.x + (size.x - hintSize.x) / 2);
+		const float hintY = min.y + (size.y - hintSize.y) / 2;
+
+		ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)Colour::DISABLED);
+		ImGui::RenderTextEllipsis(
+			drawList,
+			ImVec2(hintX, hintY), ImVec2(innerMaxX, hintY + hintSize.y),
+			innerMaxX, innerMaxX,
+			hint, nullptr, &hintSize
+		);
+		ImGui::PopStyleColor();
+
+		std::optional<Res> dropped = std::nullopt;
+		if (ImGui::BeginDragDropTarget())
+		{
+			if (const ImGuiPayload *p = ImGui::AcceptDragDropPayload(payloadType))
+			{
+				dropped = Res::decode((const char *)p->Data);
+			}
+			ImGui::EndDragDropTarget();
+		}
+
+		return dropped;
 	}
 
 
@@ -34,7 +111,7 @@ namespace Tank::Editor
 			std::error_code typeEc;
 			// Add directories and assets to `entries`.
 			if (entry.is_directory(typeEc)) entries.emplace_back(entry.path(), true);
-			else if (entry.is_regular_file(typeEc) && isAsset(entry.path())) entries.emplace_back(entry.path(), false);
+			else if (entry.is_regular_file(typeEc) && getAssetType(entry.path()).has_value()) entries.emplace_back(entry.path(), false);
 		}
 
 		std::sort(entries.begin(), entries.end());
@@ -71,7 +148,12 @@ namespace Tank::Editor
 				else
 				{
 					// Add any found valid assets to `files`, as paths relative to the assets folder.
-					dir.files.push_back({ name, entryPath.lexically_relative("assets").generic_string() });
+					dir.files.push_back({
+						name,
+						entryPath.lexically_relative("assets").generic_string(),
+						// `scanDir` only returns asset files, so it's safe to use .value() here.
+						getAssetType(entryPath).value()
+					});
 				}
 			}
 
@@ -104,10 +186,10 @@ namespace Tank::Editor
 			);
 			ImGui::SetItemTooltip("%s", file.resPath.c_str());
 
-			// All assets are scripts for now, so every file can be dragged onto the Inspector.
+			// Every asset type can be dragged onto the Inspector, but only drop zones matching its type accept it.
 			if (ImGui::BeginDragDropSource())
 			{
-				ImGui::SetDragDropPayload(SCRIPT_ASSET_PAYLOAD_TYPE, file.resPath.c_str(), file.resPath.size() + 1);
+				ImGui::SetDragDropPayload(getPayloadType(file.type), file.resPath.c_str(), file.resPath.size() + 1);
 				ImGui::TextUnformatted(file.name.c_str());
 				ImGui::EndDragDropSource();
 			}
