@@ -24,7 +24,7 @@ namespace Tank
 {\
 	if (!(cond))\
 	{\
-		TE_CORE_ERROR("Assertation failed: {0}", __VA_ARGS__);\
+		TE_CORE_ERROR("Assertion failed: {0}", __VA_ARGS__);\
 	}\
 }
 
@@ -37,6 +37,6 @@ namespace Tank
 {\
 	if (!(cond))\
 	{\
-		TE_ERROR("Assertation failed: {0}", __VA_ARGS__);\
+		TE_ERROR("Assertion failed: {0}", __VA_ARGS__);\
 	}\
 }
