@@ -35,7 +35,7 @@ namespace Tank
 #define TE_TRACE(...)				::Tank::Log::getClientLogger()->trace(__VA_ARGS__)
 #define TE_ASSERT(cond, ...)\
 {\
-	if (!(x))\
+	if (!(cond))\
 	{\
 		TE_ERROR("Assertation failed: {0}", __VA_ARGS__);\
 	}\
