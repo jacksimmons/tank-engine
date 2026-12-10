@@ -1,5 +1,6 @@
 #pragma once
 #include <imgui.h>
+#include "TranslateGizmoInput.h"
 
 
 namespace Tank
@@ -11,12 +12,13 @@ namespace Tank::Editor
 {
 	class EditorOperationManager;
 
-
 	/// @brief An arrow of the gizmo, in screen space.
-	struct ScreenArrow
+	struct ScreenAxisArrow
 	{
 		int axis;
+		// Origin of the arrow
 		glm::vec2 start;
+		// Tip of the arrow
 		glm::vec2 end;
 		/// @brief Clip-space w of the tip, used to draw further arrows first.
 		float depth;
@@ -24,65 +26,90 @@ namespace Tank::Editor
 		bool hasHead;
 	};
 
-	struct TranslateGizmoInput
+	/// @brief A square of the gizmo, in screen space.
+	struct ScreenAxisSquare
 	{
-		/// @brief Whether the mouse is over the scene image.
-		bool hovered;
-		/// @brief Whether the left mouse button was pressed on the scene image this frame.
-		bool pressed;
-		/// @brief Whether the left mouse button that was pressed on the scene image is still held.
-		bool held;
-		/// @brief Whether the camera is being moved this frame. If true, disables translation.
-		bool cameraMoving;
+		int axis;
+		// Origin of the square
+		glm::vec2 start;
+		// X axis position of the outer square edge
+		glm::vec2 endX;
+		// Y axis position of the outer square edge
+		glm::vec2 endY;
+		/// @brief Clip-space w of the outermost corner, used to draw further squares first.
+		float depth;
 	};
 
+	/// @brief Represents a target for dragging, if any.
+	enum class DragTarget
+	{
+		None,
+		Axis,
+		Plane
+	};
 
-	/// @brief The arrow part of the translation gizmo set.
+	/// @brief A state representing the drag state for a single axis.
+	struct BaseDragState
+	{
+		/// @brief
+		/// Index of the arrow or plane being dragged, or -1 if not dragging any.
+		int index = -1;
+		/// @brief The entity being dragged; 0 if none.
+		std::uint64_t entityDraggedId = 0;
+		/// @brief Translation (relative to the parent) of the entity when the drag started.
+		glm::vec3 dragStartTranslation = glm::vec3(0.0f);
+		/// @brief World position of the entity when the drag started (or restarted, after the camera moved).
+		glm::vec3 dragStartPos = glm::vec3(0.0f);
+	};
+	struct ArrowDragState
+	{
+		BaseDragState base = {};
+		/// @brief Where the mouse ray was along the axis (from dragStartPos) when the drag started.
+		float dragStartParam = 0.0f;
+	};
+	struct PlaneDragState
+	{
+		BaseDragState base = {};
+		/// @brief Where the mouse ray was along the square (from dragStartPos) when the drag started.
+		glm::vec2 dragStartParam = {};
+	};
+
+	/// @brief The translation gizmo.
 	/// Draws axis arrows over a scene image, and allows dragging them to move an entity along that axis.
+	/// Draws planes orthogonal to each axis, to allow dragging across the other two axes.
+	/// Arrow Colours:
 	/// X: Red, Y: Green, Z: Blue
+	/// Plane Colours:
+	/// YZ: Red, XZ: Green, XY: Blue
 	class TranslateGizmo
 	{
 	private:
-		class TranslateAxisGizmo
-		{
-		private:
-			/// @brief Each finished drag is passed to this, so that it can be undone.
-			EditorOperationManager &m_operations;
-			/// @brief Index of the axis being dragged (0 = X, 1 = Y, 2 = Z), or -1 if not dragging.
-			int m_dragAxis = -1;
-			/// @brief Unique ID of the entity being dragged.
-			std::uint64_t m_dragEntityId = 0;
-			/// @brief Translation (relative to the parent) of the entity when the drag started.
-			glm::vec3 m_dragStartTranslation = glm::vec3(0.0f);
-			/// @brief World position of the entity when the drag started (or restarted, after the camera moved).
-			glm::vec3 m_dragStartPos = glm::vec3(0.0f);
-			/// @brief Where the mouse ray was along the axis (from m_dragStartPos) when the drag started.
-			float m_dragStartParam = 0.0f;
+		/// @brief Each finished drag is passed to this, so that it can be undone.
+		EditorOperationManager &m_operations;
 
-			static void drawArrow(ImDrawList *drawList, const ScreenArrow &arrow, ImU32 colour);
+		ArrowDragState m_arrowDragState;
+		PlaneDragState m_planeDragState;
 
-			void dragArrow();
-			int calculateHoveredAxis(const std::array<ScreenArrow, 3> &arrows, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const;
-			bool isDragging() const noexcept { return m_dragAxis >= 0; }
-		public:
-			explicit TranslateAxisGizmo(EditorOperationManager &operations) : m_operations(operations) {}
+		static void drawArrow(ImDrawList *drawList, const ScreenAxisArrow &arrow, ImU32 colour);
+		static void drawSquare(ImDrawList *drawList, const ScreenAxisSquare &square, ImU32 colour);
 
-			/// @brief Draws the gizmo for `entity`, and moves it if an arrow is being dragged.
-			/// Call after drawing the scene image, in the same window.
-			/// @param camera The camera the scene image was rendered with.
-			/// @param imageMin Screen position of the image's top-left corner.
-			/// @param imageSize Size of the image on screen.
-			void draw(GameEntity &entity, const SceneCamera &camera, ImVec2 imageMin, ImVec2 imageSize, const TranslateGizmoInput &input);
+		std::tuple<std::uint64_t, glm::vec3, glm::vec3> stopDraggingState(BaseDragState &dragState);
 
-			/// @brief Ends the drag, if any, passing it to the operation manager as one operation, if successful.
-			void stopDragging();
-		};
-
-		TranslateAxisGizmo m_axisGizmo;
+		int calculateHoveredArrow(const std::array<ScreenAxisArrow, 3> &arrows, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const;
+		int calculateHoveredSquare(const std::array<ScreenAxisSquare, 3> &squares, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const;
+		DragTarget getDragTarget() const noexcept;
+		std::optional<BaseDragState &> getDragTargetState(DragTarget target) noexcept;
 	public:
-		explicit TranslateGizmo(EditorOperationManager &operations) : m_axisGizmo(operations) {}
+		explicit TranslateGizmo(EditorOperationManager &operations) : m_operations(operations) {}
 
+		/// @brief Draws the gizmo for `entity`, and moves it if an arrow or plane is being dragged.
+		/// Call after drawing the scene image, in the same window.
+		/// @param camera The camera the scene image was rendered with.
+		/// @param imageMin Screen position of the image's top-left corner.
+		/// @param imageSize Size of the image on screen.
 		void draw(GameEntity &entity, const SceneCamera &camera, ImVec2 imageMin, ImVec2 imageSize, const TranslateGizmoInput &input);
+
+		/// @brief Ends the drag, if any, passing it to the operation manager as one operation, if successful.
 		void stopDragging();
 	};
 }
