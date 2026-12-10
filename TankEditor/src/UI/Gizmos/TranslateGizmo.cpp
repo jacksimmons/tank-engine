@@ -214,8 +214,8 @@ namespace Tank::Editor
 			// Move the entity along the dragged axis, keeping the point that was grabbed under the mouse.
 			else if (std::optional<glm::vec2> t = Plane3D::closestParamOnPlane(m_planeDragState.base.dragStartPos, axisX, axisY, rayOrigin, rayDir))
 			{
-				// Calculate new position with the line equation O + t * V.
-				const glm::vec3 newPos = m_arrowDragState.base.dragStartPos +
+				// Calculate new position with the plane equation O + t.x * A + t.y * B.
+				const glm::vec3 newPos = m_planeDragState.base.dragStartPos +
 					(t.value() - m_planeDragState.dragStartParam).x * axisX +
 					(t.value() - m_planeDragState.dragStartParam).y * axisY;
 
