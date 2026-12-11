@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <imgui.h>
 #include <glm/gtc/epsilon.hpp>
@@ -26,7 +27,28 @@ namespace
 	constexpr float ARROW_LINE_THICKNESS = 3.0f;
 
 	constexpr float PLANE_LENGTH = 20.0f;
+	/// @brief Thickness of the two solid lines along a square's outer edges, joining its two axes.
 	constexpr float PLANE_LINE_THICKNESS = 2.5f;
+	/// @brief Opacity of a square's fill (0 = invisible, 1 = solid).
+	constexpr float PLANE_FILL_ALPHA = 0.5f;
+	/// @brief Gap between the origin and the square, applied to both axes, so the squares don't overlap at the origin.
+	constexpr float PLANE_OFFSET = 0.0f;
+	/// @brief Facing value at which a square is fully faded out.
+	/// A value of 0 fades squares in from fully edge-on.
+	/// Squares can't be grabbed until PLANE_PICK_OPACITY, which is what stops drags on near
+	/// edge-on planes (where tiny mouse movements move the entity huge distances).
+	constexpr float PLANE_MIN_FACING = 0.0f;
+	/// @brief Squares fade in as their plane turns to face the camera:
+	/// - Invisible at PLANE_MIN_FACING
+	/// - Fully visible at PLANE_FULL_FACING
+	/// A square is roughly PLANE_LENGTH * facing pixels wide on screen,
+	/// so without this fade, squares can overlap with one of its arrows,
+	/// due to the line thickness.
+	constexpr float PLANE_FULL_FACING = 0.35f;
+	static_assert(PLANE_MIN_FACING < PLANE_FULL_FACING);
+	/// @brief A square can only be grabbed once it has faded in at least this much (0-1), 
+	/// to prevent very thin squares from stealing input from arrows.
+	constexpr float PLANE_PICK_OPACITY = 0.5f;
 
 	constexpr float ORIGIN_RADIUS = 4.0f;
 	/// @brief How close the mouse must be to a gizmo part to grab it.
@@ -51,6 +73,15 @@ namespace
 	};
 	const ImU32 ACTIVE_COLOUR = IM_COL32(255, 220, 60, 255);
 	const ImU32 ORIGIN_COLOUR = IM_COL32(240, 240, 240, 255);
+
+	/// @brief Returns `colour` with its alpha replaced by `alpha` (0-1).
+	ImU32 withAlpha(ImU32 colour, float alpha)
+	{
+		const ImU32 a = static_cast<ImU32>(std::clamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
+		// RGB colour bits | Alpha colour bits
+		return (colour & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
+	}
+
 }
 
 
@@ -243,111 +274,145 @@ namespace Tank::Editor
 		ImDrawList *drawList = ImGui::GetWindowDrawList();
 		drawList->PushClipRect(imImageMin, ImVec2(imImageMin.x + imImageSize.x, imImageMin.y + imImageSize.y), true);
 
-		// Draw arrows
+		// Build arrows
+		// Length of the arrow in world space.
+		const float arrowLength = ARROW_LENGTH * imagePixelSizeInWorldSpace;
+		std::array<ScreenAxisArrow, 3> arrows;
+		for (int i = 0; i < 3; i++)
 		{
-			// Length of the arrow in world space.
-			const float arrowLength = ARROW_LENGTH * imagePixelSizeInWorldSpace;
-			std::array<ScreenAxisArrow, 3> arrows;
+			glm::vec4 tipClip = PV * glm::vec4(origin + ARROW_AXES[i] * arrowLength, 1.0f);
+			bool clipped = false;
+			if (tipClip.w < minClipW)
+			{
+				// The tip is behind the camera - cut the arrow short just in front of the camera.
+				// Calculate the interpolation factor `t` such that the tip is at minClipW.
+				const float t = (originClip.w - minClipW) / (originClip.w - tipClip.w);
+				tipClip = glm::mix(originClip, tipClip, t);
+				clipped = true;
+			}
+			arrows[i] = { i, originScreen, VectorSpaces::clipToScreen(tipClip, imageMin, imageSize), tipClip.w, !clipped };
+		}
+
+		// Build squares
+		std::array<ScreenAxisSquare, 3> squares;
+		{
+			// Direction from the camera to the entity (works for both perspective and orthographic cameras).
+			glm::vec3 viewRayOrigin, viewDir;
+			Ray::intoScreen(invPV, originScreen, imageMin, imageSize, viewRayOrigin, viewDir);
+
+			// Gap from the origin, in world space.
+			const float inner = PLANE_OFFSET * imagePixelSizeInWorldSpace;
+			// Extent of the square, in world space.
+			const float outer = (PLANE_OFFSET + PLANE_LENGTH) * imagePixelSizeInWorldSpace;
 			for (int i = 0; i < 3; i++)
 			{
-				glm::vec4 tipClip = PV * glm::vec4(origin + ARROW_AXES[i] * arrowLength, 1.0f);
-				bool clipped = false;
-				if (tipClip.w < minClipW)
+				const glm::vec3 &axisX = PLANE_X_AXES[i];
+				const glm::vec3 &axisY = PLANE_Y_AXES[i];
+
+				// Project each corner of the world-space square, rather than building a parallelogram in
+				// screen space, so the square has correct perspective and lines up with the arrows.
+				const std::array<glm::vec3, 4> worldCorners = {
+					origin + axisX * inner + axisY * inner,
+					origin + axisX * outer + axisY * inner,
+					origin + axisX * outer + axisY * outer,
+					origin + axisX * inner + axisY * outer,
+				};
+
+				ScreenAxisSquare &square = squares[i];
+				square.axis = i;
+
+				// |cos| of the angle between the plane's normal and the view direction.
+				// 0 when the plane is edge-on to the camera, 1 when it faces the camera.
+				const float facing = std::abs(glm::dot(glm::cross(axisX, axisY), viewDir));
+				
+				// Fade the square in as its plane turns to face the camera.
+				square.opacity = glm::smoothstep(PLANE_MIN_FACING, PLANE_FULL_FACING, facing);
+				for (int cornerIdx = 0; cornerIdx < 4; cornerIdx++)
 				{
-					// The tip is behind the camera - cut the arrow short just in front of the camera.
-					// Calculate the interpolation factor `t` such that the tip is at minClipW.
-					const float t = (originClip.w - minClipW) / (originClip.w - tipClip.w);
-					tipClip = glm::mix(originClip, tipClip, t);
-					clipped = true;
+					const glm::vec4 cornerClip = PV * glm::vec4(worldCorners[cornerIdx], 1.0f);
+					if (cornerClip.w < minClipW) square.opacity = 0.0f;
+					square.corners[cornerIdx] = VectorSpaces::clipToScreen(cornerClip, imageMin, imageSize);
 				}
-				arrows[i] = { i, originScreen, VectorSpaces::clipToScreen(tipClip, imageMin, imageSize), tipClip.w, !clipped };
-			}
+				square.depth = (PV * glm::vec4(origin + (axisX + axisY) * ((inner + outer) * 0.5f), 1.0f)).w;
 
-			int hoveredAxis = calculateHoveredArrow(arrows, input, mousePos);
-
-			// Start dragging the arrow that was clicked.
-			if (input.pressed && hoveredAxis >= 0)
-			{
-				if (std::optional<float> t = Line3D::closestParamOnLine(origin, ARROW_AXES[hoveredAxis], rayOrigin, rayDir))
+				// ImGui's anti-aliased fill expects clockwise winding order (on screen, where y points down).
+				// We need to flip winding order depending on which side of the plane the camera is on.
+				const glm::vec2 d1 = square.corners[2] - square.corners[0];
+				const glm::vec2 d2 = square.corners[3] - square.corners[1];
+				float z = Vec2::cross(d1, d2);
+				if (Vec2::windingOrder(z, true) == WindingOrder::AntiClockwise)
 				{
-					m_arrowDragState =
-					{
-						.base =
-						{
-							.index = hoveredAxis,
-							.entityDraggedId = entity.uniqueId(),
-							.dragStartTranslation = entity.transform().translation,
-							.dragStartPos = origin,
-						},
-						.dragStartParam = t.value()
-					};
+					std::swap(square.corners[1], square.corners[3]);
 				}
-			}
-
-			target = getDragTarget();
-			const int activeAxis = target == DragTarget::Axis ? m_arrowDragState.base.index : hoveredAxis;
-			if (activeAxis >= 0) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-
-			// Draw the furthest arrows first, so nearer arrows are drawn over them.
-			std::sort(arrows.begin(), arrows.end(), [](const ScreenAxisArrow &a, const ScreenAxisArrow &b) { return a.depth > b.depth; });
-			for (const ScreenAxisArrow &arrow : arrows)
-			{
-				drawArrow(drawList, arrow, arrow.axis == activeAxis ? ACTIVE_COLOUR : AXIS_COLOURS[arrow.axis]);
 			}
 		}
 
-		// Draw planes
-		{
-			// Length of a square edge in world space.
-			const float squareLength = PLANE_LENGTH * imagePixelSizeInWorldSpace;
+		// The squares are small and sit right next to the arrow shafts, so they take priority over arrows
+		// when hovered.
+		int hoveredSquare = calculateHoveredSquare(squares, input, mousePos);
+		int hoveredAxis = hoveredSquare >= 0 ? -1 : calculateHoveredArrow(arrows, input, mousePos);
 
-			std::array<ScreenAxisSquare, 3> squares;
-			for (int i = 0; i < 3; i++)
+		// Start dragging the arrow that was clicked.
+		if (input.pressed && hoveredAxis >= 0)
+		{
+			if (std::optional<float> t = Line3D::closestParamOnLine(origin, ARROW_AXES[hoveredAxis], rayOrigin, rayDir))
 			{
-				glm::vec4 xTipClip = PV * glm::vec4(origin + PLANE_X_AXES[i] * squareLength, 1.0f);
-				glm::vec4 yTipClip = PV * glm::vec4(origin + PLANE_Y_AXES[i] * squareLength, 1.0f);
-				glm::vec4 tipClip = PV * glm::vec4(origin + (PLANE_X_AXES[i] + PLANE_Y_AXES[i]) * squareLength, 1.0f);
-				squares[i] =
+				m_arrowDragState =
 				{
-					i,
-					originScreen,
-					VectorSpaces::clipToScreen(xTipClip, imageMin, imageSize),
-					VectorSpaces::clipToScreen(yTipClip, imageMin, imageSize),
-					tipClip.w
+					.base =
+					{
+						.index = hoveredAxis,
+						.entityDraggedId = entity.uniqueId(),
+						.dragStartTranslation = entity.transform().translation,
+						.dragStartPos = origin,
+					},
+					.dragStartParam = t.value()
 				};
 			}
-
-			int hoveredSquare = calculateHoveredSquare(squares, input, mousePos);
-
-			// Start dragging the arrow that was clicked.
-			if (input.pressed && hoveredSquare >= 0)
+		}
+		// Start dragging the square that was clicked.
+		else if (input.pressed && hoveredSquare >= 0)
+		{
+			if (std::optional<glm::vec2> t = Plane3D::closestParamOnPlane(origin, PLANE_X_AXES[hoveredSquare], PLANE_Y_AXES[hoveredSquare], rayOrigin, rayDir))
 			{
-				if (std::optional<glm::vec2> t = Plane3D::closestParamOnPlane(origin, PLANE_X_AXES[hoveredSquare], PLANE_Y_AXES[hoveredSquare], rayOrigin, rayDir))
+				m_planeDragState =
 				{
-					m_planeDragState =
+					.base =
 					{
-						.base =
-						{
-							.index = hoveredSquare,
-							.entityDraggedId = entity.uniqueId(),
-							.dragStartTranslation = entity.transform().translation,
-							.dragStartPos = origin,
-						},
-						.dragStartParam = t.value()
-					};
-				}
+						.index = hoveredSquare,
+						.entityDraggedId = entity.uniqueId(),
+						.dragStartTranslation = entity.transform().translation,
+						.dragStartPos = origin,
+					},
+					.dragStartParam = t.value()
+				};
 			}
+		}
 
-			target = getDragTarget();
-			const int activeAxis = target == DragTarget::Plane ? m_planeDragState.base.index : hoveredSquare;
-			if (activeAxis >= 0) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+		target = getDragTarget();
+		// Set the active arrow and square gizmo, and if either have a non-empty value,
+		// change the mouse cursor.
+		const int activeAxis = target == DragTarget::Axis ? m_arrowDragState.base.index : hoveredAxis;
+		const int activeSquare = target == DragTarget::Plane ? m_planeDragState.base.index : hoveredSquare;
+		if (activeAxis >= 0 || activeSquare >= 0) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 
-			// Draw the furthest squares first, so nearer squares are drawn over them.
-			std::sort(squares.begin(), squares.end(), [](const ScreenAxisSquare &a, const ScreenAxisSquare &b) { return a.depth > b.depth; });
-			for (const ScreenAxisSquare &square : squares)
-			{
-				drawSquare(drawList, square, square.axis == activeAxis ? ACTIVE_COLOUR : AXIS_COLOURS[square.axis]);
-			}
+		// Draw squares
+		// Squares are drawn under the arrows; each square's inner edges run along the middle of two arrow shafts,
+		// so drawing it on top would paint over half of each shaft.
+		// Draw the furthest squares first, so nearer squares are drawn over them.
+		std::sort(squares.begin(), squares.end(), [](const ScreenAxisSquare &a, const ScreenAxisSquare &b) { return a.depth > b.depth; });
+		for (const ScreenAxisSquare &square : squares)
+		{
+			if (square.opacity <= 0.0f) continue;
+			drawSquare(drawList, square, square.axis == activeSquare ? ACTIVE_COLOUR : AXIS_COLOURS[square.axis]);
+		}
+
+		// Draw arrows
+		// Draw the furthest arrows first, so nearer arrows are drawn over them.
+		std::sort(arrows.begin(), arrows.end(), [](const ScreenAxisArrow &a, const ScreenAxisArrow &b) { return a.depth > b.depth; });
+		for (const ScreenAxisArrow &arrow : arrows)
+		{
+			drawArrow(drawList, arrow, arrow.axis == activeAxis ? ACTIVE_COLOUR : AXIS_COLOURS[arrow.axis]);
 		}
 
 		// Draw origin
@@ -384,15 +449,20 @@ namespace Tank::Editor
 
 	void TranslateGizmo::drawSquare(ImDrawList *drawList, const ScreenAxisSquare &square, ImU32 colour)
 	{
-		glm::vec2 offset = (square.endX - square.start) * 0.1f + (square.endY - square.start) * 0.1f;
-		drawList->AddQuadFilled(
-			toImGui(offset + square.start),
-			toImGui(offset + square.endX),
-			toImGui(offset + (square.endX + square.endY) - square.start),
-			toImGui(offset + square.endY),
-			colour
-			//PLANE_LINE_THICKNESS
-		);
+		const std::array<ImVec2, 4> corners = {
+			toImGui(square.corners[0]),
+			toImGui(square.corners[1]),
+			toImGui(square.corners[2]),
+			toImGui(square.corners[3]),
+		};
+
+		// Translucent quad
+		drawList->AddQuadFilled(corners[0], corners[1], corners[2], corners[3], withAlpha(colour, PLANE_FILL_ALPHA * square.opacity));
+
+		// Solid lines along the two outer edges, from one axis, through the outer corner (corners[2]), to the other axis.
+		// The ends meet the axes when PLANE_OFFSET is 0.
+		const std::array<ImVec2, 3> outline = { corners[1], corners[2], corners[3] };
+		drawList->AddPolyline(outline.data(), static_cast<int>(outline.size()), withAlpha(colour, square.opacity), ImDrawFlags_None, PLANE_LINE_THICKNESS);
 	}
 
 	int TranslateGizmo::calculateHoveredArrow(const std::array<ScreenAxisArrow, 3> &arrows, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const
@@ -419,18 +489,36 @@ namespace Tank::Editor
 
 	int TranslateGizmo::calculateHoveredSquare(const std::array<ScreenAxisSquare, 3> &squares, const TranslateGizmoInput &input, const glm::vec2 &mousePos) const
 	{
-		// Find the arrow under the mouse, if any.
+		// Find the square under the mouse, if any. Where squares overlap on screen, pick the nearest.
 		int hoveredAxis = -1;
 		DragTarget target = getDragTarget();
 		if (target == DragTarget::None && input.hovered)
 		{
-			float closest = PICK_RADIUS;
+			float nearestDepth = std::numeric_limits<float>::max();
 			for (const ScreenAxisSquare &square : squares)
 			{
-				const float distance = Line2D::shortestDistanceBetweenPointAndSegment(mousePos, square.start, (square.endX + square.endY) - square.start);
-				if (distance <= closest)
+				if (square.opacity < PLANE_PICK_OPACITY || square.depth >= nearestDepth) continue;
+
+				// The (convex, clockwise) square contains the mouse if the mouse is contained by
+				// all sides.
+				bool mouseContained = true;
+				for (int cornerIdx = 0; cornerIdx < 4; cornerIdx++)
 				{
-					closest = distance;
+					const glm::vec2 edge = square.corners[(cornerIdx + 1) % 4] - square.corners[cornerIdx];
+					const glm::vec2 toMouse = mousePos - square.corners[cornerIdx];
+					const float z = Vec2::cross(edge, toMouse);
+					// If `toMouse` is ACW from `edge`, it is outside the square.
+					if (Vec2::windingOrder(z, true) == WindingOrder::AntiClockwise)
+					{
+						mouseContained = false;
+						break;
+					}
+				}
+
+				// If the mouse is contained, this square is a candidate for `target`.
+				if (mouseContained)
+				{
+					nearestDepth = square.depth;
 					hoveredAxis = square.axis;
 				}
 			}

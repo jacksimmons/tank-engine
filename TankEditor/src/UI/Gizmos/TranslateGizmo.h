@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <imgui.h>
 #include "TranslateGizmoInput.h"
 
@@ -30,14 +31,13 @@ namespace Tank::Editor
 	struct ScreenAxisSquare
 	{
 		int axis;
-		// Origin of the square
-		glm::vec2 start;
-		// X axis position of the outer square edge
-		glm::vec2 endX;
-		// Y axis position of the outer square edge
-		glm::vec2 endY;
-		/// @brief Clip-space w of the outermost corner, used to draw further squares first.
+		/// @brief The square's corners, projected from world space, in clockwise order on screen
+		/// starting from the origin.
+		std::array<glm::vec2, 4> corners;
+		/// @brief Clip-space w of the square's centre, used to draw further squares first.
 		float depth;
+		/// @brief How opaque to draw the square (0-1).
+		float opacity;
 	};
 
 	/// @brief Represents a target for dragging, if any.
