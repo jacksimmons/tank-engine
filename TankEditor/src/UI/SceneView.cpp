@@ -2,6 +2,7 @@
 #include <imgui.h>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <Components/Components.h>
 #include <Components/Camera.h>
 #include <Components/Transform.h>
 #include <Events/EventManager.h>
@@ -16,6 +17,20 @@
 
 namespace Tank::Editor
 {
+	/// @brief Shows or hides the "Gizmo" sprites which the editor adds to cameras and lights, under `node`.
+	static void setLightAndCameraGizmosVisible(GameEntity *node, bool visible)
+	{
+		const bool isGizmoOwner = node->hasComponent<CameraComponent>()
+			|| node->hasComponent<PointLightComponent>()
+			|| node->hasComponent<DirectionalLightComponent>();
+
+		for (GameEntity *child : node->children())
+		{
+			if (isGizmoOwner && child->name() == "Gizmo") child->setVisible(visible);
+			setLightAndCameraGizmosVisible(child, visible);
+		}
+	}
+
 	const WindowOpts WINDOW_OPTS = {
 		ImGuiWindowFlags_None,
 		false,
@@ -84,9 +99,12 @@ namespace Tank::Editor
 		// Only display "Play" if not in Play Mode.
 		if (m_isPlayer || m_isInPlayMode || ImGui::Button("Play"))
 		{
+			Scene *activeScene = Scene::s_activeScene;
+			// Hide camera and light gizmos when entering Play Mode (once, as this runs every frame)
+			if (!m_isInPlayMode) setLightAndCameraGizmosVisible(activeScene->root(), false);
+
 			m_isInPlayMode = true;
 			// Enable all scripting (and disable all EditorNodes)
-			Scene *activeScene = Scene::s_activeScene;
 			activeScene->startup();
 			if (GameEntity *parent = transform().getParent()) parent->start();
 
@@ -99,6 +117,8 @@ namespace Tank::Editor
 				Scene *activeScene = Scene::s_activeScene;
 				//activeScene->activeCamera->setFreeLook(true);
 				activeScene->shutdown();
+				// Show the camera and light gizmos again, now that editing is back
+				setLightAndCameraGizmosVisible(activeScene->root(), true);
 				if (GameEntity *parent = transform().getParent()) parent->stop();
 			}
 		}
