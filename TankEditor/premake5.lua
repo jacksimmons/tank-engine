@@ -36,6 +36,7 @@ project "TankEditor"
 		wks .. "include/imgui_test_engine",
 		wks .. "include/sol2/include",
 		wks .. "include/lua",
+		wks .. "include/entt/src",
 		wks .. "TankEngine/src",
 		wks .. "TankEngine", -- for pch
 		wks .. "vendor",

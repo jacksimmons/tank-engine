@@ -5,6 +5,8 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#else
+#include <dlfcn.h>
 #endif
 
 
@@ -73,10 +75,10 @@ namespace Tank
 		}
 		return fs::path(buf).parent_path();
 #else
-		if (module == Module::Client)
+		if (module == Module::Engine)
 		{
 			Dl_info info;
-			if (dladdr(reinterpret_cast<void *>(&getEngineDir), &info) == 0 || !info.dli_fname)
+			if (dladdr(reinterpret_cast<void *>(&getModuleDir), &info) == 0 || !info.dli_fname)
 			{
 				TE_CORE_ERROR(std::format("Linux > Failed to get Engine module directory"));
 				return {};

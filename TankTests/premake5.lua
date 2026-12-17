@@ -30,6 +30,7 @@ project "TankTests"
 		wks .. "include/glm",
 		wks .. "include/sol2/include",
 		wks .. "include/lua",
+		wks .. "include/entt/src",
 		wks .. "TankEngine/src",
 		wks .. "TankEngine", -- for pch
 		wks .. "vendor",
