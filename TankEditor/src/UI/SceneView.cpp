@@ -17,14 +17,14 @@
 
 namespace Tank::Editor
 {
-	/// @brief Shows or hides the "Gizmo" sprites which the editor adds to cameras and lights, under `node`.
-	static void setLightAndCameraGizmosVisible(GameEntity *node, bool visible)
+	/// @brief Shows or hides the "Gizmo" sprites which the editor adds to cameras and lights, under `entity`.
+	static void setLightAndCameraGizmosVisible(GameEntity *entity, bool visible)
 	{
-		const bool isGizmoOwner = node->hasComponent<CameraComponent>()
-			|| node->hasComponent<PointLightComponent>()
-			|| node->hasComponent<DirectionalLightComponent>();
+		const bool isGizmoOwner = entity->hasComponent<CameraComponent>()
+			|| entity->hasComponent<PointLightComponent>()
+			|| entity->hasComponent<DirectionalLightComponent>();
 
-		for (GameEntity *child : node->children())
+		for (GameEntity *child : entity->children())
 		{
 			if (isGizmoOwner && child->name() == "Gizmo") child->setVisible(visible);
 			setLightAndCameraGizmosVisible(child, visible);
