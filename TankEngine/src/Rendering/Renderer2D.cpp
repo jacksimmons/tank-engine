@@ -30,6 +30,7 @@ namespace Tank
 			const glm::vec4 viewPos = camera.m_view * Matrix::modelToWorld(*draw.transform) * glm::vec4(0, 0, 0, 1);
 			sorted.emplace_back(viewPos.z, draw);
 		}
+		// Sort by z depth, furthest items come first (so lowest z).
 		std::stable_sort(sorted.begin(), sorted.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 
 		// Depth test against what has been drawn (e.g. models), but don't write depth: each sprite is
