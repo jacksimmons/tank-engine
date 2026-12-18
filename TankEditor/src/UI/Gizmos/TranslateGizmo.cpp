@@ -10,7 +10,7 @@
 #include <Vectors/Vec2.h>
 #include <Math/Line.h>
 #include <Math/Ray.h>
-#include <Transformations/VectorSpaces.h>
+#include <Transformations/MatrixTransformations.h>
 #include <UI/OperationManagement/TranslateAxisGizmoOperation.h>
 #include "TranslateGizmo.h"
 

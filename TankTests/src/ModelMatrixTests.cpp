@@ -2,7 +2,7 @@
 #include <Components/Transform.h>
 #include <Scene/Scene.h>
 #include <Scene/GameEntity.h>
-#include <Transformations/VectorSpaces.h>
+#include <Transformations/MatrixTransformations.h>
 
 
 namespace
