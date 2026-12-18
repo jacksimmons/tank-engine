@@ -27,7 +27,7 @@ namespace Tank
 		auto cam = Scene::s_activeScene->activeCamera;
 		auto P = camera.m_projection;
 		auto V = camera.m_view;
-		auto M = VectorSpaces::modelToWorld(transform);
+		auto M = Matrix::modelToWorld(transform);
 		auto VM = V * M;
 
 		shader.setMat4("PVM", P * VM);

@@ -117,7 +117,7 @@ namespace Tank::Editor
 				// Moving the camera moves the mouse ray, which would drag the entity along with it.
 				// Instead, keep the entity still, and restart the drag from where it is now, so it
 				// carries on from the mouse's position once the camera stops.
-				const glm::vec3 current = glm::vec3(VectorSpaces::modelToWorld(entity.transform())[3]);
+				const glm::vec3 current = glm::vec3(Matrix::modelToWorld(entity.transform())[3]);
 				if (std::optional<float> t = Line3D::closestParamOnLine(current, axis, rayOrigin, rayDir))
 				{
 					m_dragStartPos = current;
@@ -140,12 +140,12 @@ namespace Tank::Editor
 				const float depth = (PV * glm::vec4(newPos, 1.0f)).w;
 				if (depth >= minClipW && depth <= maxClipW)
 				{
-					VectorSpaces::setTranslationInWorldSpace(entity.transform(), newPos);
+					Matrix::setTranslationInWorldSpace(entity.transform(), newPos);
 				}
 			}
 		}
 
-		const glm::vec3 origin = glm::vec3(VectorSpaces::modelToWorld(entity.transform())[3]);
+		const glm::vec3 origin = glm::vec3(Matrix::modelToWorld(entity.transform())[3]);
 		const glm::vec4 originClip = PV * glm::vec4(origin, 1.0f);
 
 		// Stop rendering gizmo if it leaves clip bounds
@@ -157,7 +157,7 @@ namespace Tank::Editor
 		// Length of the arrow in world space.
 		const float arrowLength = ARROW_LENGTH * imagePixelSizeInWorldSpace;
 
-		const glm::vec2 originScreen = VectorSpaces::clipToScreen(originClip, imageMin, imageSize);
+		const glm::vec2 originScreen = Matrix::clipToScreen(originClip, imageMin, imageSize);
 		std::array<ScreenArrow, 3> arrows;
 		for (int i = 0; i < 3; i++)
 		{
@@ -171,7 +171,7 @@ namespace Tank::Editor
 				tipClip = glm::mix(originClip, tipClip, t);
 				clipped = true;
 			}
-			arrows[i] = { i, originScreen, VectorSpaces::clipToScreen(tipClip, imageMin, imageSize), tipClip.w, !clipped };
+			arrows[i] = { i, originScreen, Matrix::clipToScreen(tipClip, imageMin, imageSize), tipClip.w, !clipped };
 		}
 
 		int hoveredAxis = calculateHoveredAxis(arrows, input, mousePos);

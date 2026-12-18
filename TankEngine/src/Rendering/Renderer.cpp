@@ -85,7 +85,7 @@ namespace Tank
 		// Setup uniforms
 		const glm::vec3 scale = transform.scale;
 		transform.scale = scale * 1.025f;
-		outlined.m_outlineShader->setMat4("PVM", camera.m_projection * camera.m_view * VectorSpaces::modelToWorld(transform));
+		outlined.m_outlineShader->setMat4("PVM", camera.m_projection * camera.m_view * Matrix::modelToWorld(transform));
 		transform.scale = scale;
 
 		/// <summary>
@@ -140,7 +140,7 @@ namespace Tank
 
 		auto P = camera.m_projection;
 		auto V = camera.m_view;
-		auto M = VectorSpaces::modelToWorld(transform);
+		auto M = Matrix::modelToWorld(transform);
 		auto VM = V * M;
 
 		shader.setMat4("PVM", P * VM);

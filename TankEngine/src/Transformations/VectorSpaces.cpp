@@ -4,7 +4,7 @@
 #include "VectorSpaces.h"
 
 
-namespace Tank::VectorSpaces
+namespace Tank::Matrix
 {
 	glm::mat4 modelToWorld(const TransformComponent &transform)
 	{
@@ -12,7 +12,7 @@ namespace Tank::VectorSpaces
 		auto parent = transform.getParent();
 		if (parent != nullptr)
 		{
-			return VectorSpaces::modelToWorld(parent->getComponent<TransformComponent>()) * (glm::mat4)transform;
+			return Matrix::modelToWorld(parent->getComponent<TransformComponent>()) * (glm::mat4)transform;
 		}
 
 		// Otherwise, this transform is a root, return operator().
@@ -30,7 +30,7 @@ namespace Tank::VectorSpaces
 		glm::mat4 worldToModel = glm::mat4(1.0f);
 		if (GameEntity *parent = transform.getParent())
 		{
-			worldToModel = VectorSpaces::worldToModel(parent->transform());
+			worldToModel = Matrix::worldToModel(parent->transform());
 		}
 
 		// Transform the world position into the transform's parent model space, which gives us the
