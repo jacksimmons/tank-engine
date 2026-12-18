@@ -171,6 +171,74 @@ TEST_SUITE("TransformComponent::setParent")
 }
 
 
+TEST_SUITE("TransformComponent::childFromTree")
+{
+	TEST_CASE_FIXTURE(TreeFixture, "Follows the sibling index at each depth")
+	{
+		GameEntity *a = add(root(), "A");
+		GameEntity *b = add(root(), "B");
+		GameEntity *c = add(b, "C");
+		GameEntity *d = add(b, "D");
+		GameEntity *e = add(d, "E");
+
+		CHECK(root()->transform().childFromTree({ 0 }) == a);
+		CHECK(root()->transform().childFromTree({ 1, 0 }) == c);
+		CHECK(root()->transform().childFromTree({ 1, 1, 0 }) == e);
+		// Relative to an entity other than the root.
+		CHECK(b->transform().childFromTree({ 1, 0 }) == e);
+	}
+
+	TEST_CASE_FIXTURE(TreeFixture, "An empty path gives the entity itself")
+	{
+		GameEntity *a = add(root(), "A");
+
+		CHECK(root()->transform().childFromTree({}) == root());
+		CHECK(a->transform().childFromTree({}) == a);
+	}
+
+	TEST_CASE_FIXTURE(TreeFixture, "Gives nullptr for a path to an entity that doesn't exist")
+	{
+		GameEntity *a = add(root(), "A");
+		add(a, "B");
+
+		SUBCASE("When the entity doesn't exist due to index out of range")
+		{
+			// At the first step.
+			CHECK(root()->transform().childFromTree({ 1 }) == nullptr);
+			// At the last step.
+			CHECK(root()->transform().childFromTree({ 0, 1 }) == nullptr);
+			// Part way along.
+			CHECK(root()->transform().childFromTree({ 1, 0 }) == nullptr);
+			// Negative index.
+			CHECK(root()->transform().childFromTree({ -1 }) == nullptr);
+		}
+
+		// Deeper than the tree goes.
+		CHECK(root()->transform().childFromTree({ 0, 0, 0 }) == nullptr);
+	}
+}
+
+
+TEST_SUITE("TransformComponent::treeFromChild")
+{
+	TEST_CASE_FIXTURE(TreeFixture, "Gives the sibling index at each depth, which childFromTree follows back")
+	{
+		add(root(), "A");
+		GameEntity *b = add(root(), "B");
+		add(b, "C");
+		add(b, "D");
+		GameEntity *e = add(b, "E");
+		GameEntity *f = add(e, "F");
+
+		CHECK(root()->transform().treeFromChild(f) == std::vector<int>{ 1, 2, 0 });
+		CHECK(root()->transform().childFromTree({ 1, 2, 0 }) == f);
+
+		// Check relative to an entity other than the root.
+		CHECK(b->transform().treeFromChild(f) == std::vector<int>{ 2, 0 });
+	}
+}
+
+
 TEST_SUITE("GameEntity::destroy")
 {
 	TEST_CASE_FIXTURE(TreeFixture, "Removes an entity at its next preupdate, outside Play mode")

@@ -1,0 +1,24 @@
+1. Fix things that are broken or missing now (small jobs)
+- Give scripts the basics they're missing. The C# Script class has only Update(). It has no Start/OnDestroy methods and no Time.DeltaTime, so all script movement depends on frame rate. Keyboard input covers only W/A/S/D and there's no mouse input. These are all small additions to the existing bindings.
+- Make planetary gravity work again. In Physics.cpp the velocities are calculated but never applied to the transforms, which is what the README says. Adding them to the transform's position each frame is probably enough to fix it.
+- Fix the Lua camera binding (Scene.current.active_camera has no bound type).
+
+2. Editor features (the new dockspace layout makes these easier to add)
+
+- Rotate and scale gizmos. TranslateGizmo was just refactored into a master class that controls the per-axis gizmo, so rotate and scale versions can follow the same pattern. Add W/E/R keys to switch between them.
+- Click in the Scene View to select. At the moment you can only select entities in the Hierarchy. The gizmo already builds mouse rays, so you can reuse that and hit-test against bounding boxes.
+- Undo/redo. There's none yet. The more editing actions you add (gizmos, inspector fields, reparenting), the harder it is to add later. A command stack covering transform changes and creating/deleting entities would handle most cases.
+- An asset browser panel. It would replace typing script paths into the "Add Script" box, and you could drag models, sprites and scripts into the Hierarchy or Inspector.
+- Finish the light and camera gizmo icons (still WIP on the roadmap).
+
+3. Rendering
+
+- Shadow mapping for the directional light. There are no shadows yet, and it's the usual next step after lighting. It gives the biggest visual improvement for the effort.
+- Text rendering. TextComponent::draw() is just a placeholder: it opens an ImGui window showing "HI". FreeType is already in vendor/, so you could build a glyph atlas for screen-space and world-space text.
+- Materials instead of 32 samplers. The main shader declares 16 diffuse and 16 specular samplers, which is why the minimum requirement is 32 texture units. One material per mesh draw would bring that down to what OpenGL 4.3 guarantees.
+
+4. Bigger architecture work
+
+- Exported games with prebuilt C# scripts (still unchecked on the roadmap). Until this is done, exported games either can't run their C# scripts or need the .NET SDK on the player's machine.
+- Reflection. This is the large one. Each component currently needs its own inspector class, its own serialise/deserialise code and its own Lua and C# bindings. With reflection, one description per component could produce all of those, so every later component costs much less to add.
+- A real physics engine (e.g. Jolt) to replace the custom gravity code, with rigidbodies and colliders. ColliderComponent exists but nothing uses it yet.

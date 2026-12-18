@@ -10,7 +10,7 @@ namespace Tank
 
 	void Log::init()
 	{
-		spdlog::set_pattern("%^[%T] %n: %v%$");
+		spdlog::set_pattern(PATTERN);
 
 		s_coreLogger = spdlog::stdout_color_mt("TANK");
 		s_coreLogger->set_level(spdlog::level::trace);

@@ -25,5 +25,9 @@ namespace Tank::Editor
 		virtual void drawPanel() override;
 	public:
 		GameEntity *selected() const noexcept { return m_selectedEntity; }
+		/// @brief Inspects `entity` (outlining it), in place of the selected entity.
+		/// Passing nullptr clears the selection.
+		/// The selected entity (if any) must still exist, as its outline is removed.
+		void select(GameEntity *entity);
 	};
 }

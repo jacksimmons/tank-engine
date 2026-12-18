@@ -37,7 +37,7 @@ jobs:
         run: ./Builds/bin/TankTests/debug/TankTests.exe
 
   build-on-ubuntu:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v5

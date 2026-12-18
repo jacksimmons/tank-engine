@@ -32,4 +32,11 @@ namespace Tank::Editor
 		op->redo();
 		m_undoableOperations.push_back(std::move(op));
 	}
+
+
+	void EditorOperationManager::remapEntityIds(const EntityIdMap &newIds)
+	{
+		for (const auto &op : m_undoableOperations) op->remapEntityIds(newIds);
+		for (const auto &op : m_redoableOperations) op->remapEntityIds(newIds);
+	}
 }

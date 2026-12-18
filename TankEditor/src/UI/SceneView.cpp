@@ -5,12 +5,11 @@
 #include <Components/Components.h>
 #include <Components/Camera.h>
 #include <Components/Transform.h>
-#include <Events/EventManager.h>
-#include <Events/EditorEventID.h>
 #include <Scene/Scene.h>
 #include <Static/Time.h>
 #include <KeyInput.h>
-#include <Colours.h>
+#include <Log.h>
+#include <Editor.h>
 #include "Inspector/Inspector.h"
 #include "SceneView.h"
 
@@ -38,8 +37,8 @@ namespace Tank::Editor
 	};
 
 
-	SceneView::SceneView(entt::entity handle, Scene *scene, glm::ivec2 sceneViewportSize, glm::ivec2 fbViewportSize, KeyInput *keyInput, EditorOperationManager &operations, bool isPlayer)
-		: Window(handle, scene, WINDOW_OPTS), m_isPlayer(isPlayer), m_translateGizmo(operations)
+	SceneView::SceneView(entt::entity handle, Scene *scene, glm::ivec2 sceneViewportSize, glm::ivec2 fbViewportSize, KeyInput *keyInput, EditorApp &editor, bool isPlayer)
+		: Window(handle, scene, WINDOW_OPTS), m_editor(editor), m_isPlayer(isPlayer), m_translateGizmo(editor.getOperations())
 	{
 		m_sceneW = sceneViewportSize.x, m_sceneH = sceneViewportSize.y;
 		m_fb = std::make_unique<Framebuffer>(fbViewportSize.x, fbViewportSize.y);
@@ -100,15 +99,20 @@ namespace Tank::Editor
 		if (m_isPlayer || m_isInPlayMode || ImGui::Button("Play"))
 		{
 			Scene *activeScene = Scene::s_activeScene;
-			// Hide camera and light gizmos when entering Play Mode (once, as this runs every frame)
-			if (!m_isInPlayMode) setLightAndCameraGizmosVisible(activeScene->root(), false);
-
+			if (!m_isInPlayMode)
+			{
+				// Save the scene before its scripts start, so Stop can put it back as it was.
+				m_editor.savePlayModeSnapshot();
+				// Hide camera and light gizmos when entering Play Mode (once, as this runs every frame)
+				setLightAndCameraGizmosVisible(activeScene->root(), false);
+			}
 			m_isInPlayMode = true;
+
 			// Enable all scripting (and disable all EditorNodes)
 			activeScene->startup();
 			if (GameEntity *parent = transform().getParent()) parent->start();
 
-			// Only display "Stop", and allow its use, if not always in Play Mode.
+			// Only display "Stop", and allow its use, if this client isn't a standalone Player.
 			if (!m_isPlayer && ImGui::Button("Stop"))
 			{
 				m_isInPlayMode = false;
@@ -120,6 +124,9 @@ namespace Tank::Editor
 				// Show the camera and light gizmos again, now that editing is back
 				setLightAndCameraGizmosVisible(activeScene->root(), true);
 				if (GameEntity *parent = transform().getParent()) parent->stop();
+
+				// Restore editor state to before Play Mode began.
+				m_editor.restorePlayModeSnapshot();
 			}
 		}
 
@@ -290,7 +297,7 @@ namespace Tank::Editor
 		std::string line = std::format("Set GL polygon mode to {}",
 			m_polygonMode == GL_FILL ? "FILL" : (m_polygonMode == GL_POINT ? "POINT" : "LINE"));
 
-		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
+		TE_INFO(line);
 	}
 
 	void SceneView::cycleCullFaceMode()
@@ -313,7 +320,7 @@ namespace Tank::Editor
 		std::string line = std::format("Set GL cull face mode to {}",
 			m_cullFaceMode == GL_BACK ? "BACK" : (m_cullFaceMode == GL_FRONT ? "FRONT" : "FRONT_AND_BACK"));
 
-		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
+		TE_INFO(line);
 	}
 
 	void SceneView::cycleFrontFaceMode()
@@ -333,7 +340,7 @@ namespace Tank::Editor
 		std::string line = std::format("Set GL front face mode (winding order) to {}",
 			m_frontFaceMode == GL_CCW ? "CCW" : "CW");
 
-		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
+		TE_INFO(line);
 	}
 
 	void SceneView::cycleDepthFuncComparisonMode()
@@ -363,7 +370,7 @@ namespace Tank::Editor
 		glDepthFunc(m_depthFuncComparisonMode);
 
 		std::string line = "Set GL depth func comparison to " + newMode;
-		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
+		TE_INFO(line);
 	}
 
 	
@@ -415,6 +422,6 @@ namespace Tank::Editor
 		glBlendFunc(GL_SRC_ALPHA, factor);
 
 		std::string line = "Set GL blend func " + name + " to " + newName;
-		EventManager::invokeEvent(TANK_EVENT_CONSOLE_ADD_LINE, line, Tank::Colour::INFO);
+		TE_INFO(line);
 	}
 }
