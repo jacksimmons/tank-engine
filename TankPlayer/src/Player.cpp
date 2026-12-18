@@ -4,7 +4,6 @@
 #include "Player.h"
 #include <Scene/Scene.h>
 #include <Scene/GameEntity.h>
-#include <Components/Components.h>
 
 
 namespace Tank
@@ -20,19 +19,6 @@ namespace Tank
 			return;
 		}
 		Scene::s_activeScene = m_scene.get();
-
-		// Lights can only be added after the scene loads
-		auto light = m_scene->createEntity();
-		light->setName("DirLight");
-		auto &dirLight = light->addComponent<DirectionalLightComponent>();
-		dirLight.direction = { 0.0f, -1.0f, 0.0f };
-		dirLight.intensity = {
-			{ 0.02f, 0.02f, 0.02f }, // ambient
-			{ 0.2f, 0.2f, 0.2f },    // diffuse
-			{ 0.1f, 0.1f, 0.1f },    // specular
-		};
-		m_scene->root()->transform().addChild(std::move(light));
-		m_scene->root()->preupdate();
 	}
 
 
