@@ -26,6 +26,7 @@ namespace Tank
 		sorted.reserve(sprites.size());
 		for (const SpriteDraw &draw : sprites)
 		{
+			// View pos = View matrix * ModelToWorld matrix * Origin (Model Space)
 			const glm::vec4 viewPos = camera.m_view * Matrix::modelToWorld(*draw.transform) * glm::vec4(0, 0, 0, 1);
 			sorted.emplace_back(viewPos.z, draw);
 		}
