@@ -13,10 +13,13 @@ project "TankEngine"
 	PrjUseCpp()
 	PrjObjAndTargetDir()
 
+	-- Absolute paths, as the editor exports from the project's directory, which could be anywhere.
+	-- (Premake writes %{wks.location} paths relative to the makefile/project, so use _MAIN_SCRIPT_DIR.)
+	local absBin = _MAIN_SCRIPT_DIR .. "/"
 	defines {
 		"TANK_DLL",
-		"TANK_ENGINEDIR=\"" .. engineBin .. "\"",
-		"TANK_PLAYERDIR=\"" .. playerBin .. "\"",
+		"TANK_ENGINEDIR=\"" .. absBin .. ThisBinDir() .. "\"",
+		"TANK_PLAYERDIR=\"" .. absBin .. PrjBinDir("TankPlayer") .. "\"",
 		"GLM_ENABLE_EXPERIMENTAL",
 		"FMT_UNICODE=0",
 		"GLAD_GLAPI_EXPORT",
