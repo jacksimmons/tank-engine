@@ -5,7 +5,7 @@
 #include <Scene/SceneCamera.h>
 #include <Components/Sprite.h>
 #include <Components/Light.h>
-#include <Transformations/VectorSpaces.h>
+#include <Transformations/MatrixTransformations.h>
 #include <Texture.h>
 #include <Shader.h>
 #include <Mesh.h>
@@ -26,7 +26,7 @@ namespace Tank
 		sorted.reserve(sprites.size());
 		for (const SpriteDraw &draw : sprites)
 		{
-			const glm::vec4 viewPos = camera.m_view * VectorSpaces::modelToWorld(*draw.transform) * glm::vec4(0, 0, 0, 1);
+			const glm::vec4 viewPos = camera.m_view * Matrix::modelToWorld(*draw.transform) * glm::vec4(0, 0, 0, 1);
 			sorted.emplace_back(viewPos.z, draw);
 		}
 		std::stable_sort(sorted.begin(), sorted.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
@@ -59,7 +59,7 @@ namespace Tank
 		auto cam = Scene::s_activeScene->activeCamera;
 		auto P = camera.m_projection;
 		auto V = camera.m_view;
-		auto M = VectorSpaces::modelToWorld(transform);
+		auto M = Matrix::modelToWorld(transform);
 		auto VM = V * M;
 
 		shader.setMat4("PVM", P * VM);
