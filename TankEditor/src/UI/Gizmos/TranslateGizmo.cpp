@@ -12,7 +12,7 @@
 #include <Math/Line.h>
 #include <Math/Plane.h>
 #include <Math/Ray.h>
-#include <Transformations/MatrixTransformations.h>
+#include <Transformations/Matrix.h>
 #include <UI/OperationManagement/EditorOperationManager.h>
 #include <UI/OperationManagement/TranslateAxisGizmoOperation.h>
 #include "TranslateGizmo.h"

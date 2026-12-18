@@ -6,7 +6,7 @@
 #include <Components/Light.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneCamera.h>
-#include <Transformations/MatrixTransformations.h>
+#include <Transformations/Matrix.h>
 #include <Shader.h>
 #include <Texture.h>
 #include "Renderer.h"
