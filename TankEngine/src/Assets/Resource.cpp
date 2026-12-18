@@ -30,7 +30,8 @@ namespace Tank
 	
 	std::string Resource::encode(const Resource &res)
 	{
-		return (res.m_inEngine ? s_engineToken : "") + res.m_path.string();
+		// Use `/` separators on every OS, so scenes saved on Windows load on Linux.
+		return (res.m_inEngine ? s_engineToken : "") + res.m_path.generic_string();
 	}
 
 

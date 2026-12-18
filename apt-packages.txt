@@ -14,4 +14,3 @@ libglfw3-dev
 libassimp5
 libgtk-3-dev
 bear
-patchelf

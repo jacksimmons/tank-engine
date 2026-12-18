@@ -29,16 +29,6 @@ namespace Tank
 		TE_CORE_INFO("Export > Copying player...");
 		Dir::tryCopy(TANK_PLAYERDIR, path);
 
-#ifdef __linux__
-		TE_CORE_INFO("Export > Patching player...");
-		system(
-			std::format(
-				"patchelf --set-rpath '$ORIGIN' {}",
-				(path / "TankPlayer").string()
-			).c_str()
-		);
-#endif
-		
 		TE_CORE_INFO("Export > Copying assets...");
 		fs::path proj = fs::current_path();
 		Dir::tryCopy(proj / "assets", path / "assets", fs::copy_options::recursive);
