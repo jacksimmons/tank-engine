@@ -57,14 +57,6 @@ namespace Tank
     {
         return std::exchange(s_testHandler, std::move(handler));
     }
-{
-    fs::path FileDialog::open(FileDialog::Target target)
-    {
-        if (s_testHandler)
-        {
-            return s_testHandler(target == FileDialog::Target::Directory ? Kind::OpenDirectory : Kind::OpenFile);
-        }
-
 
     fs::path FileDialog::open(Kind kind)
     {
