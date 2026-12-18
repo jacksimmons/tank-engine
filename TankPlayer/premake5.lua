@@ -45,6 +45,12 @@ project "TankPlayer"
 		"TankEngine"
 	}
 
+	-- Linux: search the executable's own folder for shared libraries (e.g. libTankEngine.so), so an
+	-- exported player runs from wherever it is copied. ($$ is make's escape for $.)
+	filter "system:linux"
+		linkoptions { "-Wl,-rpath,'$$ORIGIN'" }
+	filter {}
+
 	-- PCH
 	pchheader "tepch.h"
 	pchsource (wks .. "%{prj.name}/src/Player.cpp")
