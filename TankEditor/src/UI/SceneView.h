@@ -1,6 +1,7 @@
 #pragma once
 #include "Window.h"
 #include "Framebuffer.h"
+#include "Gizmos/IconGizmo.h"
 #include "Gizmos/TranslateGizmo.h"
 
 
@@ -39,6 +40,7 @@ namespace Tank::Editor
 
 		std::unique_ptr<Framebuffer> m_fb;
 		Tank::KeyInput *m_keyInput;
+		IconGizmo m_iconGizmo;
 		TranslateGizmo m_translateGizmo;
 
 		// Properties for updating FPS counter at a constant frequency,
@@ -47,7 +49,7 @@ namespace Tank::Editor
 		std::string m_fpsDisplayLastText = "";
 		const float FPS_DISPLAY_UPDATE_FREQUENCY = 0.5f;
 
-		/// @brief Draws the translate gizmo for the entity selected in the Inspector, if any.
+		/// @brief Draws the gizmos (icon and translate arrows) for the entity selected in the Inspector, if any.
 		void drawGizmos(ImVec2 imageMin, ImVec2 imageSize, const TranslateGizmoInput &input);
 	public:
 		SceneView(

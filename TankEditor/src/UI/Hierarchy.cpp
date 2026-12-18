@@ -308,19 +308,16 @@ namespace Tank::Editor
 				{
 					GameEntity *light = addNewEntity(node, "Point Light");
 					light->addComponent<PointLightComponent>();
-					addNewEntity(light, "Gizmo")->addComponent<SpriteComponent>(Res("textures/gizmo/dir_light.png", true));
 				}
 				if (ImGui::MenuItem("Directional Light"))
 				{
 					GameEntity *light = addNewEntity(node, "Directional Light");
 					light->addComponent<DirectionalLightComponent>();
-					addNewEntity(light, "Gizmo")->addComponent<SpriteComponent>(Res("textures/gizmo/dir_light.png", true));
 				}
 				if (ImGui::MenuItem("Camera"))
 				{
 					GameEntity *camera = addNewEntity(node, "Camera");
 					camera->addComponent<CameraComponent>();
-					addNewEntity(camera, "Gizmo")->addComponent<SpriteComponent>(Res("textures/gizmo/camera.png", true));
 				}
 				if (ImGui::BeginMenu("Collider"))
 				{

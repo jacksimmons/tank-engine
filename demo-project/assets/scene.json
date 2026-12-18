@@ -23,44 +23,7 @@
             "y": 0.0,
             "z": 0.0
           },
-          "children": [
-            {
-              "name": "Gizmo",
-              "enabled": true,
-              "visible": true,
-              "components": {
-                "Transform": {
-                  "rotation": {
-                    "w": 1.0,
-                    "x": 0.0,
-                    "y": 0.0,
-                    "z": 0.0
-                  },
-                  "scale": {
-                    "x": 1.0,
-                    "y": 1.0,
-                    "z": 1.0
-                  },
-                  "translation": {
-                    "x": 0.0,
-                    "y": 0.0,
-                    "z": 0.0
-                  },
-                  "children": []
-                },
-                "Sprite": {
-                  "texPath": "{engine}textures/gizmo/camera.png",
-                  "shader": {
-                    "frag": "{engine}shaders/shader.frag",
-                    "geom": "",
-                    "id": 8,
-                    "vert": "{engine}shaders/shader.vert"
-                  }
-                }
-              },
-              "scripts": []
-            }
-          ]
+          "children": []
         },
         "Camera": {
           "camera": {
@@ -337,44 +300,7 @@
             "y": 0.0,
             "z": -2500.0
           },
-          "children": [
-            {
-              "name": "Gizmo",
-              "enabled": true,
-              "visible": true,
-              "components": {
-                "Transform": {
-                  "rotation": {
-                    "w": 1.0,
-                    "x": 0.0,
-                    "y": 0.0,
-                    "z": 0.0
-                  },
-                  "scale": {
-                    "x": 1.0,
-                    "y": 1.0,
-                    "z": 1.0
-                  },
-                  "translation": {
-                    "x": 0.0,
-                    "y": 0.0,
-                    "z": 0.0
-                  },
-                  "children": []
-                },
-                "Sprite": {
-                  "texPath": "{engine}textures/gizmo/dir_light.png",
-                  "shader": {
-                    "frag": "{engine}shaders/shader.frag",
-                    "geom": "",
-                    "id": 37,
-                    "vert": "{engine}shaders/shader.vert"
-                  }
-                }
-              },
-              "scripts": []
-            }
-          ]
+          "children": []
         },
         "PointLight": {
           "intensity": {
