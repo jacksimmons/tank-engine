@@ -10,7 +10,6 @@
 #include <Scene/SceneCamera.h>
 #include <Vectors/Vec2.h>
 #include <Math/Line.h>
-#include <Math/Plane.h>
 #include <Math/Ray.h>
 #include <Transformations/MatrixTransformations.h>
 #include <UI/OperationManagement/EditorOperationManager.h>
@@ -59,6 +58,13 @@ namespace
 	/// (the gizmo does this for entities with a parent) can move it slightly, due to floating point
 	/// rounding error - this can cause a perfectly still click to still be considered a drag.
 	constexpr float CLICK_TOLERANCE = 1e-5f;
+	/// @brief An arrow can only be dragged if moving the entity one pixel's worth along its axis moves it
+	/// at least this many pixels on screen. Below this, the axis points (almost) straight at the camera,
+	/// so it has no clear direction on screen.
+	constexpr float MIN_SCREEN_AXIS_LENGTH = 0.03f;
+	/// @brief A square can only be dragged if its two axes (as in MIN_SCREEN_AXIS_LENGTH) span at least this
+	/// area on screen. Below this, the square is (almost) edge-on, so its axes point (almost) the same way on screen.
+	constexpr float MIN_SCREEN_PLANE_AREA = 1e-3f;
 
 	// X Y Z
 	const std::array<glm::vec3, 3> ARROW_AXES = { glm::vec3(1, 0, 0), glm::vec3(0, 1, 0), glm::vec3(0, 0, 1) };
@@ -82,6 +88,74 @@ namespace
 		return (colour & ~IM_COL32_A_MASK) | (a << IM_COL32_A_SHIFT);
 	}
 
+	/// @brief Projects world positions onto the scene image.
+	struct ScreenProjector
+	{
+		glm::mat4 PV;
+		glm::vec2 imageMin;
+		glm::vec2 imageSize;
+		/// @brief projection[1][1] times the image's height in pixels.
+		/// A world-space length L, facing the camera at clip-space depth w, is L * yClip / (2 * w) pixels long on screen.
+		float yClip;
+
+		ScreenProjector(const Tank::SceneCamera &camera, const glm::vec2 &imageMin, const glm::vec2 &imageSize)
+			: PV(camera.getProjection() * camera.getView()), imageMin(imageMin), imageSize(imageSize),
+			  yClip(camera.getProjection()[1][1] * imageSize.y) {}
+
+		glm::vec2 toScreen(const glm::vec3 &worldPos) const
+		{
+			return Tank::Matrix::clipToScreen(PV * glm::vec4(worldPos, 1.0f), imageMin, imageSize);
+		}
+
+		/// @brief The size of a screen pixel in world space, at the depth of `worldPos`.
+		float worldPerPixel(const glm::vec3 &worldPos) const
+		{
+			return 2.0f * (PV * glm::vec4(worldPos, 1.0f)).w / yClip;
+		}
+
+		/// @brief How far (in pixels) `worldPos` appears to move on screen, when it moves `distance` along `axis`.
+		glm::vec2 screenAxis(const glm::vec3 &worldPos, const glm::vec3 &axis, float distance) const
+		{
+			return toScreen(worldPos + axis * distance) - toScreen(worldPos);
+		}
+	};
+
+	/// @brief Starts (or restarts) dragging the arrow `state.base.index`, from the entity at `worldPos` and the
+	/// mouse at `mousePos`.
+	/// @return False if the arrow can't be dragged, as its axis points (almost) straight at the camera.
+	bool startArrowDrag(Tank::Editor::ArrowDragState &state, const ScreenProjector &projector, const glm::vec3 &worldPos, const glm::vec2 &mousePos)
+	{
+		const float worldPerPixel = projector.worldPerPixel(worldPos);
+		const glm::vec2 screenAxis = projector.screenAxis(worldPos, ARROW_AXES[state.base.index], worldPerPixel);
+		const float screenLength = glm::length(screenAxis);
+		// Written this way round so NaN fails too.
+		if (!(screenLength >= MIN_SCREEN_AXIS_LENGTH)) return false;
+
+		state.base.dragStartPos = worldPos;
+		state.base.dragStartMouse = mousePos;
+		state.base.worldPerPixel = worldPerPixel;
+		state.screenAxisDir = screenAxis / screenLength;
+		return true;
+	}
+
+	/// @brief Starts (or restarts) dragging the square `state.base.index`, from the entity at `worldPos` and the
+	/// mouse at `mousePos`.
+	/// @return False if the square can't be dragged, as it is (almost) edge-on to the camera.
+	bool startPlaneDrag(Tank::Editor::PlaneDragState &state, const ScreenProjector &projector, const glm::vec3 &worldPos, const glm::vec2 &mousePos)
+	{
+		const float worldPerPixel = projector.worldPerPixel(worldPos);
+		const glm::vec2 screenAxisX = projector.screenAxis(worldPos, PLANE_X_AXES[state.base.index], worldPerPixel);
+		const glm::vec2 screenAxisY = projector.screenAxis(worldPos, PLANE_Y_AXES[state.base.index], worldPerPixel);
+		// Written this way round so NaN fails too.
+		if (!(std::abs(Tank::Vec2::cross(screenAxisX, screenAxisY)) >= MIN_SCREEN_PLANE_AREA)) return false;
+
+		state.base.dragStartPos = worldPos;
+		state.base.dragStartMouse = mousePos;
+		state.base.worldPerPixel = worldPerPixel;
+		state.screenAxisX = screenAxisX;
+		state.screenAxisY = screenAxisY;
+		return true;
+	}
 }
 
 
@@ -173,44 +247,41 @@ namespace Tank::Editor
 		// For planes
 		if (target == DragTarget::Plane && (!input.held || m_planeDragState.base.entityDraggedId != entity.uniqueId())) stopDragging();
 
-		glm::mat4 PV = camera.getProjection() * camera.getView();
+		const ScreenProjector projector(camera, toGlm(imImageMin), toGlm(imImageSize));
+		const glm::mat4 &PV = projector.PV;
 		glm::mat4 invPV = glm::inverse(PV);
-		glm::vec2 imageMin = toGlm(imImageMin);
-		glm::vec2 imageSize = toGlm(imImageSize);
+		const glm::vec2 &imageMin = projector.imageMin;
+		const glm::vec2 &imageSize = projector.imageSize;
 
 		// The depth range the entity can be seen (and dragged) in.
 		const float minClipW = std::max(camera.cullNear, 1e-3f);
 		const float maxClipW = std::min(camera.cullFar, 1e4f);
 
 		const glm::vec2 mousePos = toGlm(ImGui::GetIO().MousePos);
-		glm::vec3 rayOrigin, rayDir;
-		Ray::intoScreen(invPV, mousePos, imageMin, imageSize, rayOrigin, rayDir);
 		target = getDragTarget();
 
+		// Drags move the entity linearly with the mouse: each pixel the mouse moves, moves the entity by
+		// (at most) one pixel's worth of world space, at its depth when the drag started.
+		// Keeping the grabbed point exactly under the mouse instead (by casting the mouse ray onto the axis or
+		// plane) moves the entity faster and faster as the mouse nears where the axis or plane vanishes on screen,
+		// with the entity shooting off to (or past) the horizon, so isn't done.
 		if (target == DragTarget::Axis)
 		{
 			const glm::vec3 &axis = ARROW_AXES[m_arrowDragState.base.index];
 			if (input.cameraMoving)
 			{
-				// Moving the camera moves the mouse ray, which would drag the entity along with it.
+				// Moving the camera changes how the axis appears on screen, which would move the entity.
 				// Instead, keep the entity still, and restart the drag from where it is now, so it
 				// carries on from the mouse's position once the camera stops.
 				const glm::vec3 current = glm::vec3(Matrix::modelToWorld(entity.transform())[3]);
-				if (std::optional<float> t = Line3D::closestParamOnLine(current, axis, rayOrigin, rayDir))
-				{
-					m_arrowDragState.base.dragStartPos = current;
-					m_arrowDragState.dragStartParam = t.value();
-				}
-				else
-				{
-					stopDraggingState(m_arrowDragState.base);
-				}
+				if (!startArrowDrag(m_arrowDragState, projector, current, mousePos)) stopDragging();
 			}
-			// Move the entity along the dragged axis, keeping the point that was grabbed under the mouse.
-			else if (std::optional<float> t = Line3D::closestParamOnLine(m_arrowDragState.base.dragStartPos, axis, rayOrigin, rayDir))
+			else
 			{
-				// Calculate new position with the line equation O + t * V.
-				const glm::vec3 newPos = m_arrowDragState.base.dragStartPos + (t.value() - m_arrowDragState.dragStartParam) * axis;
+				// Move the entity along the dragged axis, by however far the mouse has moved along the arrow on screen.
+				const ArrowDragState &state = m_arrowDragState;
+				const float distance = glm::dot(mousePos - state.base.dragStartMouse, state.screenAxisDir) * state.base.worldPerPixel;
+				const glm::vec3 newPos = state.base.dragStartPos + distance * axis;
 
 				// Only move the entity within the visible depth range; otherwise it stays where it last was.
 				// Otherwise, the entity snaps behind the camera when it exceeds maxClipW, and vice versa
@@ -228,27 +299,26 @@ namespace Tank::Editor
 			const glm::vec3 &axisY = PLANE_Y_AXES[m_planeDragState.base.index];
 			if (input.cameraMoving)
 			{
-				// Moving the camera moves the mouse ray, which would drag the entity along with it.
+				// Moving the camera changes how the square appears on screen, which would move the entity.
 				// Instead, keep the entity still, and restart the drag from where it is now, so it
 				// carries on from the mouse's position once the camera stops.
 				const glm::vec3 current = glm::vec3(Matrix::modelToWorld(entity.transform())[3]);
-				if (std::optional<glm::vec2> t = Plane3D::closestParamOnPlane(current, axisX, axisY, rayOrigin, rayDir))
-				{
-					m_planeDragState.base.dragStartPos = current;
-					m_planeDragState.dragStartParam = t.value();
-				}
-				else
-				{
-					stopDraggingState(m_planeDragState.base);
-				}
+				if (!startPlaneDrag(m_planeDragState, projector, current, mousePos)) stopDragging();
 			}
-			// Move the entity along the dragged axis, keeping the point that was grabbed under the mouse.
-			else if (std::optional<glm::vec2> t = Plane3D::closestParamOnPlane(m_planeDragState.base.dragStartPos, axisX, axisY, rayOrigin, rayDir))
+			else
 			{
-				// Calculate new position with the plane equation O + t.x * A + t.y * B.
-				const glm::vec3 newPos = m_planeDragState.base.dragStartPos +
-					(t.value() - m_planeDragState.dragStartParam).x * axisX +
-					(t.value() - m_planeDragState.dragStartParam).y * axisY;
+				const PlaneDragState &state = m_planeDragState;
+				const glm::vec2 mouseDelta = mousePos - state.base.dragStartMouse;
+
+				// Find the movement along the square's axes (in units of worldPerPixel) which moves the entity the same
+				// way as the mouse on screen: move.x * screenAxisX + move.y * screenAxisY = mouseDelta.
+				glm::vec2 move = glm::inverse(glm::mat2(state.screenAxisX, state.screenAxisY)) * mouseDelta;
+				// Then keep that direction, but move the entity as far as the mouse moved. Matching the mouse exactly
+				// would move the entity further than the mouse wherever the square is at an angle to the screen.
+				const float moveLength = glm::length(move);
+				if (moveLength > 0.0f) move *= glm::length(mouseDelta) / moveLength;
+
+				const glm::vec3 newPos = state.base.dragStartPos + (move.x * axisX + move.y * axisY) * state.base.worldPerPixel;
 
 				// Only move the entity within the visible depth range; otherwise it stays where it last was.
 				// Otherwise, the entity snaps behind the camera when it exceeds maxClipW, and vice versa
@@ -267,9 +337,8 @@ namespace Tank::Editor
 		// Stop rendering gizmo if it leaves clip bounds
 		if (originClip.w < minClipW || originClip.w > maxClipW) return;
 
-		const float yClip = camera.getProjection()[1][1] * imageSize.y;
 		// The size of a pixel in world space at the depth of the entity, so we can scale the arrow to be a fixed size on screen.
-		const float imagePixelSizeInWorldSpace = 2.0f * originClip.w / yClip;
+		const float imagePixelSizeInWorldSpace = projector.worldPerPixel(origin);
 		const glm::vec2 originScreen = Matrix::clipToScreen(originClip, imageMin, imageSize);
 		ImDrawList *drawList = ImGui::GetWindowDrawList();
 		drawList->PushClipRect(imImageMin, ImVec2(imImageMin.x + imImageSize.x, imImageMin.y + imImageSize.y), true);
@@ -355,38 +424,30 @@ namespace Tank::Editor
 		// Start dragging the arrow that was clicked.
 		if (input.pressed && hoveredAxis >= 0)
 		{
-			if (std::optional<float> t = Line3D::closestParamOnLine(origin, ARROW_AXES[hoveredAxis], rayOrigin, rayDir))
+			ArrowDragState state =
 			{
-				m_arrowDragState =
+				.base =
 				{
-					.base =
-					{
-						.index = hoveredAxis,
-						.entityDraggedId = entity.uniqueId(),
-						.dragStartTranslation = entity.transform().translation,
-						.dragStartPos = origin,
-					},
-					.dragStartParam = t.value()
-				};
-			}
+					.index = hoveredAxis,
+					.entityDraggedId = entity.uniqueId(),
+					.dragStartTranslation = entity.transform().translation,
+				},
+			};
+			if (startArrowDrag(state, projector, origin, mousePos)) m_arrowDragState = state;
 		}
 		// Start dragging the square that was clicked.
 		else if (input.pressed && hoveredSquare >= 0)
 		{
-			if (std::optional<glm::vec2> t = Plane3D::closestParamOnPlane(origin, PLANE_X_AXES[hoveredSquare], PLANE_Y_AXES[hoveredSquare], rayOrigin, rayDir))
+			PlaneDragState state =
 			{
-				m_planeDragState =
+				.base =
 				{
-					.base =
-					{
-						.index = hoveredSquare,
-						.entityDraggedId = entity.uniqueId(),
-						.dragStartTranslation = entity.transform().translation,
-						.dragStartPos = origin,
-					},
-					.dragStartParam = t.value()
-				};
-			}
+					.index = hoveredSquare,
+					.entityDraggedId = entity.uniqueId(),
+					.dragStartTranslation = entity.transform().translation,
+				},
+			};
+			if (startPlaneDrag(state, projector, origin, mousePos)) m_planeDragState = state;
 		}
 
 		target = getDragTarget();

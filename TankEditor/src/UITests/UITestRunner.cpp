@@ -62,6 +62,7 @@ namespace Tank::Editor
 		UITests::registerPlayModeTests(m_engine, editor);
 		UITests::registerConsoleTests(m_engine, editor);
 		UITests::registerHelpTests(m_engine, editor);
+		UITests::registerGizmoTests(m_engine, editor);
 
 		if (m_mode == Mode::RunAll)
 		{

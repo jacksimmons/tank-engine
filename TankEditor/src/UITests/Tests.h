@@ -23,4 +23,6 @@ namespace Tank::Editor::UITests
 	void registerConsoleTests(ImGuiTestEngine *engine, EditorApp &editor);
 	/// @brief Tests for the Help window.
 	void registerHelpTests(ImGuiTestEngine *engine, EditorApp &editor);
+	/// @brief Tests for the scene view's gizmos.
+	void registerGizmoTests(ImGuiTestEngine *engine, EditorApp &editor);
 }

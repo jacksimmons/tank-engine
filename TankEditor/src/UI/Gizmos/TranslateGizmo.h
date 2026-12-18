@@ -60,18 +60,27 @@ namespace Tank::Editor
 		glm::vec3 dragStartTranslation = glm::vec3(0.0f);
 		/// @brief World position of the entity when the drag started (or restarted, after the camera moved).
 		glm::vec3 dragStartPos = glm::vec3(0.0f);
+		/// @brief Screen position of the mouse when the drag started (or restarted).
+		glm::vec2 dragStartMouse = glm::vec2(0.0f);
+		/// @brief Size of a screen pixel in world space, at the entity's depth when the drag started (or restarted).
+		/// Each pixel the mouse moves moves the entity by at most this much, so movement is linear in the mouse's.
+		/// It is fixed for the whole drag: if it were measured each frame, it would grow as the entity moved away
+		/// from the camera, so the entity would speed up the further it went.
+		float worldPerPixel = 0.0f;
 	};
 	struct ArrowDragState
 	{
 		BaseDragState base = {};
-		/// @brief Where the mouse ray was along the axis (from dragStartPos) when the drag started.
-		float dragStartParam = 0.0f;
+		/// @brief Unit direction the dragged axis points in on screen, when the drag started (or restarted).
+		glm::vec2 screenAxisDir = glm::vec2(0.0f);
 	};
 	struct PlaneDragState
 	{
 		BaseDragState base = {};
-		/// @brief Where the mouse ray was along the square (from dragStartPos) when the drag started.
-		glm::vec2 dragStartParam = {};
+		/// @brief How far (in pixels) the entity appears to move on screen, when it moves `worldPerPixel`
+		/// along each of the square's two axes, when the drag started (or restarted).
+		glm::vec2 screenAxisX = glm::vec2(0.0f);
+		glm::vec2 screenAxisY = glm::vec2(0.0f);
 	};
 
 	/// @brief The translation gizmo.
