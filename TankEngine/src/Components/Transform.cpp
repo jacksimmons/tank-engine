@@ -223,7 +223,8 @@ namespace Tank
 		std::vector<int> treeTraversal;
 		do
 		{
-			treeTraversal.emplace(treeTraversal.begin() + currentChild->transform().getSiblingIndex());
+			// Each parent comes before all its descendants, so insert at index 0.
+			treeTraversal.insert(treeTraversal.begin(), currentChild->transform().getSiblingIndex());
 			currentChild = currentChild->transform().m_parent;
 
 			if (!currentChild)

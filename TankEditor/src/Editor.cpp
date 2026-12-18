@@ -9,6 +9,7 @@
 #include <Scene/Entity.h>
 #include <Scene/GameEntity.h>
 #include <Scene/Scene.h>
+#include <Serialisation/SceneSerialisation.h>
 #include <Events/EventManager.h>
 #include <Events/EditorEventID.h>
 #include <Scripting/Script.h>
@@ -20,6 +21,7 @@
 #include "KeyInput.h"
 #include "Entity/EditorEntity.h"
 #include "UI/Console.h"
+#include "UI/LogHistory.h"
 #include "UI/SceneView.h"
 #include "UI/Hierarchy.h"
 #include "UI/Inspector/Inspector.h"
@@ -54,6 +56,9 @@ namespace Tank::Editor
 	)
 	{
 		TE_INFO("Editor > Constructor");
+
+		// Must happen before anything else initialises COM on the main thread.
+		FileDialog::init();
 		TE_INFO(std::format("cwd: {}", fs::current_path().string()));
 		TE_INFO(std::format("core-assets: {}", Res::getCoreAssetsPath().string()));
 
@@ -71,7 +76,6 @@ namespace Tank::Editor
 		// Add editor-specific events
 		EventManager::addEvent(TANK_EVENT_HIERARCHY_NODE_SELECTED, new Event<GameEntity *>());
 		EventManager::addEvent(TANK_EVENT_HIERARCHY_NODE_DELETED, new Event<GameEntity *>());
-		EventManager::addEvent(TANK_EVENT_CONSOLE_ADD_LINE, new Event<std::string, ImColor>());
 
 		// Set the ImGui context, over DLL boundary
 		ImGui::SetCurrentContext(getContext());
@@ -87,7 +91,7 @@ namespace Tank::Editor
 		if (std::optional<UITestRunner::Request> request = UITestRunner::parseArgs(args))
 		{
 			m_uiTests = std::make_unique<UITestRunner>(*this, request.value());
-	}
+		}
 	}
 
 
@@ -110,9 +114,9 @@ namespace Tank::Editor
 			m_projectUI = std::make_unique<EditorScene>();
 			auto &ui = m_projectUI->root()->transform();
 			ui.addChild(m_projectUI->createEditorEntity<ProjectMenuBar_>("ProjectMenuBar", *this));
-			ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get(), m_operations));
+			ui.addChild(m_projectUI->createEditorEntity<SceneView>("SceneView", getWindowSize(), getWindowSize(), m_editorInput.get(), *this));
 			ui.addChild(m_projectUI->createEditorEntity<Assets>("Assets"));
-			ui.addChild(m_projectUI->createEditorEntity<Console_>("Console"));
+			ui.addChild(m_projectUI->createEditorEntity<Console>("Console"));
 			ui.addChild(m_projectUI->createEditorEntity<Hierarchy>("Hierarchy"));
 			ui.addChild(m_projectUI->createEditorEntity<Inspector_>("Inspector"));
 			m_projectUI->root()->preupdate();
@@ -134,14 +138,97 @@ namespace Tank::Editor
 
 	void EditorApp::setScene(std::unique_ptr<Scene> scene)
 	{
+		exchangeScene(std::move(scene));
+
+		// Clear operations performed on the replaced scene.
+		m_operations.clear();
+
+		// Reset the replaced scene's Play Mode snapshot; take a new one if appropriate.
+		m_playModeSnapshot.reset();
+		if (isInPlayMode()) savePlayModeSnapshot();
+	}
+
+
+	std::unique_ptr<Scene> EditorApp::exchangeScene(std::unique_ptr<Scene> scene)
+	{
 		// Stop the previous scene (if any) before replacing it.
 		if (m_scene) m_scene->shutdown();
 
-		// The operations were performed on the old scene's entities, which are about to be destroyed.
-		m_operations.clear();
-
-		m_scene = std::move(scene);
+		auto oldScene = std::exchange(m_scene, std::move(scene));
 		Scene::s_activeScene = m_scene.get();
+		return oldScene;
+	}
+
+
+	void EditorApp::savePlayModeSnapshot()
+	{
+		if (!m_scene) return;
+
+		PlayModeSnapshot snapshot;
+		SceneSerialisation::serialise(snapshot.scene, *m_scene);
+		m_scene->root()->transform().forEachDescendant([&snapshot](GameEntity *entity)
+		{
+			snapshot.entityIds.push_back(entity->uniqueId());
+		});
+
+		// Undo/redo is unavailable in Play Mode, so set the history aside until the scene it applies to is restored.
+		// The gizmo may still add operations while playing, but those are discarded along with the changes they made.
+		snapshot.operations = std::exchange(m_operations, EditorOperationManager());
+
+		m_playModeSnapshot = std::move(snapshot);
+	}
+
+
+	void EditorApp::restorePlayModeSnapshot()
+	{
+		if (!m_playModeSnapshot) return;
+
+		PlayModeSnapshot snapshot = std::move(m_playModeSnapshot.value());
+		m_playModeSnapshot.reset();
+
+		auto scene = std::make_unique<Scene>();
+		SceneSerialisation::deserialise(snapshot.scene, *scene);
+
+		// The restored entities have new unique IDs. Each tree has the same shape, so pair each saved ID with the
+		// ID of the restored entity visited at the same point.
+		EntityIdMap newIds;
+		std::vector<std::uint64_t> restoredIds;
+		scene->root()->transform().forEachDescendant([&restoredIds](GameEntity *entity)
+		{
+			restoredIds.push_back(entity->uniqueId());
+		});
+		if (restoredIds.size() == snapshot.entityIds.size())
+		{
+			for (size_t i = 0; i < restoredIds.size(); i++) newIds.emplace(snapshot.entityIds[i], restoredIds[i]);
+		}
+		else
+		{
+			// @todo Improve message
+			TE_ERROR(std::format("Play Mode > The restored scene has {} entities, but {} were saved, so undo/redo "
+				"and inspector selection won't carry over to it.", restoredIds.size(), snapshot.entityIds.size()));
+		}
+
+		// Clear the selection while the selected entity still exists (removing its outline), and select its copy after.
+		Inspector_ *inspector = getInspector();
+		std::uint64_t selectedId = 0;
+		if (inspector && inspector->selected())
+		{
+			selectedId = inspector->selected()->uniqueId();
+			inspector->select(nullptr);
+		}
+
+		// Load the snapshot scene, and remap all (stale) entity ID references.
+		exchangeScene(std::move(scene));
+		m_operations = std::move(snapshot.operations);
+		m_operations.remapEntityIds(newIds);
+
+		// Entities created in Play Mode have no copy, so only remap selected
+		// entity in inspector if the corresponding entity ID has a remapping.
+		auto it = newIds.find(selectedId);
+		if (inspector && it != newIds.end())
+		{
+			inspector->select(GameEntity::fromUniqueId(it->second));
+		}
 	}
 
 
@@ -200,7 +287,7 @@ namespace Tank::Editor
 	/// This default layout is:
 	/// - Hierarchy on the left
 	/// - Inspector on the right
-	/// - Assets, Console (and Profiler) along the bottom
+	/// - Assets, Console (and Profiler, Help) along the bottom
 	/// - SceneView in the centre
 	static void buildDefaultDockLayout(ImGuiID dockspaceId, ImVec2 size)
 	{
@@ -220,6 +307,7 @@ namespace Tank::Editor
 		ImGui::DockBuilderDockWindow("Assets", bottom);
 		ImGui::DockBuilderDockWindow("Console", bottom);
 		ImGui::DockBuilderDockWindow("Profiler", bottom);
+		ImGui::DockBuilderDockWindow("Help", bottom);
 		ImGui::DockBuilderDockWindow("SceneView", centre);
 		ImGui::DockBuilderFinish(dockspaceId);
 	}
@@ -275,6 +363,13 @@ namespace Tank::Editor
 	}
 
 
+	Inspector_ *EditorApp::getInspector() const
+	{
+		if (!m_projectUI) return nullptr;
+		return dynamic_cast<Inspector_ *>(m_projectUI->root()->transform().getChild("Inspector"));
+	}
+
+
 	bool EditorApp::isInPlayMode() const
 	{
 		const SceneView *sceneView = getSceneView();
@@ -296,6 +391,8 @@ namespace Tank
 {
 	std::unique_ptr<Tank::Application> createApplication(const std::vector<std::string> &args)
 	{
+		// Started before the editor is constructed, so the Console also shows what's logged while it starts up.
+		Editor::LogHistory::start();
 		return std::make_unique<Editor::EditorApp>(args);
 	}
 }

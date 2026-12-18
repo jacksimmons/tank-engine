@@ -29,27 +29,27 @@ namespace Tank
     /// @return The chosen path, or an empty path if the user cancelled or the dialog failed.
     static fs::path handleResult(nfdresult_t result, nfdnchar_t *outPath)
     {
-    switch (result)
-    {
-    case NFD_OKAY:
+        switch (result)
+        {
+        case NFD_OKAY:
         {
             fs::path path = outPath;
             NFD_FreePathN(outPath);
             TE_INFO(std::format("File dialog outputted path {}", path.string()));
             return path;
         }
-    case NFD_CANCEL:
+        case NFD_CANCEL:
 		{
             TE_INFO("User cancelled dialog");
             return {};
 		}
-    default:
+        default:
         {
             const char *error = NFD_GetError();
             TE_ERROR(std::format("NFD error: {}", error ? error : "unknown"));
             return {};
-    }
-}
+        }
+        }
     }
 
 
@@ -58,6 +58,22 @@ namespace Tank
         return std::exchange(s_testHandler, std::move(handler));
     }
 
+
+    void FileDialog::init()
+    {
+        // On Windows, this joins the main thread to a single-threaded COM apartment (STA), which Windows' file dialogs are
+        // meant to run in.
+		// Starting the audio engine (miniaudio) joins the calling thread to the multithreaded apartment (MTA) if COM isn't
+		// already initialised there. If it is, miniaudo just carries on.
+        // NFD_Quit is deliberately never called, so COM stays usable on the main thread until the process exits.
+        if (NFD_Init() != NFD_OKAY)
+        {
+            const char *error = NFD_GetError();
+            TE_ERROR(std::format("Failed to initialise file dialogs: {}", error ? error : "unknown"));
+        }
+    }
+
+
     fs::path FileDialog::open(Kind kind)
     {
         if (s_testHandler) return s_testHandler(kind);
@@ -65,13 +81,13 @@ namespace Tank
         nfdnchar_t *outPath = nullptr;
 		nfdresult_t result = NFD_CANCEL;
 		switch (kind)
-        {
+		{
 		case Kind::OpenDirectory:
 		{
 			nfdpickfoldernargs_t args { .parentWindow = parentWindow() };
-            result = NFD_PickFolderN_With(&outPath, &args);
+			result = NFD_PickFolderN_With(&outPath, &args);
 			break;
-        }
+		}
 		case Kind::SaveAs:
 		{
 			nfdsavedialognargs_t args { .parentWindow = parentWindow() };
@@ -80,12 +96,12 @@ namespace Tank
 		}
 		default: 
 		case Kind::OpenFile:
-        {
+		{
 			nfdopendialognargs_t args { .parentWindow = parentWindow() };
 			result = NFD_OpenDialogN_With(&outPath, &args);
 			break;
 		}
-    }
+        }
 
         return handleResult(result, outPath);
     }

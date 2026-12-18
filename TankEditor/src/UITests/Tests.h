@@ -17,4 +17,10 @@ namespace Tank::Editor::UITests
 {
 	/// @brief Tests for creating and opening projects.
 	void registerProjectTests(ImGuiTestEngine *engine, EditorApp &editor);
+	/// @brief Tests for Play Mode (starting and stopping the scene's scripts).
+	void registerPlayModeTests(ImGuiTestEngine *engine, EditorApp &editor);
+	/// @brief Tests for the Console window (showing and filtering what's logged).
+	void registerConsoleTests(ImGuiTestEngine *engine, EditorApp &editor);
+	/// @brief Tests for the Help window.
+	void registerHelpTests(ImGuiTestEngine *engine, EditorApp &editor);
 }

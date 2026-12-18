@@ -26,7 +26,6 @@ namespace Tank
 		m_root->getComponent<NameComponent>().Name = "Scene";
 
 		if (isActive) Scene::s_activeScene = this;
-		//scene->activeCamera = ((Camera *)scene->childFromTree(serialised["activeCam"]));
 	}
 
 

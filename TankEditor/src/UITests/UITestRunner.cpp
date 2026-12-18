@@ -59,6 +59,9 @@ namespace Tank::Editor
 
 		ImGuiTestEngine_Start(m_engine, ImGui::GetCurrentContext());
 		UITests::registerProjectTests(m_engine, editor);
+		UITests::registerPlayModeTests(m_engine, editor);
+		UITests::registerConsoleTests(m_engine, editor);
+		UITests::registerHelpTests(m_engine, editor);
 
 		if (m_mode == Mode::RunAll)
 		{

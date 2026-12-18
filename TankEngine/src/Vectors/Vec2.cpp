@@ -18,4 +18,15 @@ namespace Tank::Vec2
 	{
 		return glm::vec2(-v.y, v.x);
 	}
+
+	float cross(const glm::vec2 &a, const glm::vec2 &b)
+	{
+		return a.x * b.y - a.y * b.x;
+	}
+
+	WindingOrder windingOrder(float z, bool screenSpace)
+	{
+		bool condition = screenSpace ? (z < 0) : (z > 0);
+		return condition ? WindingOrder::AntiClockwise : WindingOrder::Clockwise;
+	}
 }

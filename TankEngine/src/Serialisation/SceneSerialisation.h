@@ -7,7 +7,7 @@ namespace Tank
 	class Scene;
 
 
-	class SceneSerialisation
+	class TANK_API SceneSerialisation
 	{
 	public:
 		static void serialise(json &outData, Scene &scene);

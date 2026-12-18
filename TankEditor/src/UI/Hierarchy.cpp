@@ -39,18 +39,18 @@ namespace Tank::Editor
 
 	void Hierarchy::drawPanel()
 	{
+		// Start from the active scene's root every frame, as the scene may have been replaced since
+		// the last frame (e.g. when Play Mode stops), causing the previous root to be destroyed.
+		m_currentRoot = activeSceneRoot();
 		if (m_showEditorHierarchy)
 		{
-			while (true)
+			// Get the rootiest of roots.
+			while (m_currentRoot)
 			{
 				GameEntity *parent = m_currentRoot->transform().getParent();
 				if (parent) m_currentRoot = parent;
 				else break;
 			}
-		}
-		else
-		{
-			m_currentRoot = activeSceneRoot();
 		}
 
 		int count = 0;
