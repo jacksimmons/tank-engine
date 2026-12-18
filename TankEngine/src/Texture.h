@@ -15,10 +15,10 @@ namespace Tank
 		unsigned m_texTarget; // GL_TEXTURE_2D or GL_TEXTURE_CUBE_MAP
 		std::string m_texType; // material.{diffuse | specular}
 		fs::path m_path;
-		int m_width;
-		int m_height;
-		int m_numChannels;
-		int m_depth;
+		int m_width = 0;
+		int m_height = 0;
+		int m_numChannels = 0; // Channels per texel stored on the GPU
+		int m_depth = 0; // Number of layers (1 for 2D textures, 6 for cube maps)
 
 		// No reason to expose this constructor. Textures must be built using the factories below
 		Texture(unsigned texID, unsigned texTarget, const std::string &uniformName, const fs::path &path);
@@ -37,6 +37,10 @@ namespace Tank
 		int height() const noexcept { return m_height; }
 		int numChannels() const noexcept { return m_numChannels; }
 		int depth() const noexcept { return m_depth; }
+
+		/// @brief Estimated bytes of GPU memory used by this texture's texels (all layers and mip levels,
+		/// assuming 8 bits per channel). Drivers may pad or compress textures, so the true size can differ.
+		std::size_t estimateGpuBytes() const noexcept;
 
 		unsigned getTexID() const noexcept { return m_texID; };
 		unsigned getTexTarget() const noexcept { return m_texTarget; }

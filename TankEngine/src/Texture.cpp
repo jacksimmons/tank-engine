@@ -101,9 +101,10 @@ namespace Tank
 		GLuint texID;
 		glGenTextures(1, &texID);
 		glBindTexture(GL_TEXTURE_CUBE_MAP, texID);
+		int w = 0, h = 0;
 		for (int i = 0; i < 6; i++)
 		{
-			int w, h, numChannels;
+			int numChannels;
 			unsigned char *data = stbi_load(paths[i].resolvePathStr().c_str(), &w, &h, &numChannels, 0); // +stbi1
 
 			if (!data)
@@ -133,7 +134,33 @@ namespace Tank
 
 		TE_CORE_INFO(std::format("Added GL_TEXTURE_CUBE_MAP texture (first: {}) with ID {}", paths[0].resolvePathStr(), texID));
 
-		return std::shared_ptr<Texture>(new Texture(texID, GL_TEXTURE_CUBE_MAP, texType, paths[0].resolvePath()));
+		auto tex = std::shared_ptr<Texture>(new Texture(texID, GL_TEXTURE_CUBE_MAP, texType, paths[0].resolvePath()));
+		// All faces must be the same size. Each is stored as GL_RGB, whatever the image's channels.
+		tex->m_width = w;
+		tex->m_height = h;
+		tex->m_numChannels = 3;
+		tex->m_depth = 6;
+		return tex;
+	}
+
+
+	std::size_t Texture::estimateGpuBytes() const noexcept
+	{
+		std::size_t w = std::max(m_width, 0), h = std::max(m_height, 0);
+		const std::size_t texelBytes = (std::size_t)std::max(m_numChannels, 0) * std::max(m_depth, 0);
+
+		// Cube maps are created without mipmaps; 2D textures have a full mip chain (glGenerateMipmap).
+		if (m_texTarget != GL_TEXTURE_2D) return w * h * texelBytes;
+
+		std::size_t total = 0;
+		while (w > 0 && h > 0)
+		{
+			total += w * h * texelBytes;
+			if (w == 1 && h == 1) break;
+			w = std::max<std::size_t>(w / 2, 1);
+			h = std::max<std::size_t>(h / 2, 1);
+		}
+		return total;
 	}
 
 

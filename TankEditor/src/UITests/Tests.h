@@ -23,4 +23,6 @@ namespace Tank::Editor::UITests
 	void registerConsoleTests(ImGuiTestEngine *engine, EditorApp &editor);
 	/// @brief Tests for the Help window.
 	void registerHelpTests(ImGuiTestEngine *engine, EditorApp &editor);
+	/// @brief Tests for the Profiler window.
+	void registerProfilerTests(ImGuiTestEngine *engine, EditorApp &editor);
 }
