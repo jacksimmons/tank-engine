@@ -33,18 +33,19 @@ namespace Tank
 		// Sort by z depth, furthest items come first (so lowest z).
 		std::stable_sort(sorted.begin(), sorted.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 
-		// Depth test against what has been drawn (e.g. models), but don't write depth: each sprite is
-		// drawn over the sprites behind it, so sprites at the same depth don't z-fight.
+		// Depth test against what has been drawn (e.g. models), but don't write depth:
+		// each sprite is drawn over the sprites behind it, so sprites at the same depth don't z-fight.
 		GLboolean depthMask;
-		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask);
-		glDepthMask(GL_FALSE);
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask); // GL_DEPTH_WRITEMASK - whether writing is enabled for z buffer.
+		glDepthMask(GL_FALSE); // Set depth mask to false, we will revert this to `depthMask` later.
 
+		// Draw in sorted order
 		for (const auto &[depth, draw] : sorted)
 		{
 			drawSprite(*draw.transform, *draw.sprite, camera);
 		}
 
-		glDepthMask(depthMask);
+		glDepthMask(depthMask); // Revert to `depthMask`.
 	}
 
 
