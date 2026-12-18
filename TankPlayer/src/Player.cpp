@@ -4,14 +4,13 @@
 #include "Player.h"
 #include <Scene/Scene.h>
 #include <Scene/GameEntity.h>
+#include <FS/Dir.h>
 
 
 namespace Tank
 {
 	Player::Player() : Application(false)
 	{
-		TE_INFO("Loading scene (hope it's in this directory)");
-
 		m_scene = std::unique_ptr<Scene>(Scene::loadScene("assets/scene.json"));
 		if (!m_scene)
 		{
@@ -43,6 +42,25 @@ namespace Tank
 
 	std::unique_ptr<Application> createApplication(const std::vector<std::string> &)
 	{
+		// An exported game's assets sit beside the player, and asset paths are relative to the
+		// working directory. So work from the player's folder, wherever it was launched from
+		// (e.g. a file manager or desktop shortcut).
+		const fs::path playerDir = Dir::getModuleDir(Dir::Module::Client);
+		if (playerDir.empty())
+		{
+			TE_CORE_ERROR("Player > Couldn't find the player's folder, so using the working directory.");
+		}
+		else
+		{
+			std::error_code ec;
+			fs::current_path(playerDir, ec);
+			if (ec)
+			{
+				TE_CORE_ERROR(std::format("Player > Couldn't change the working directory to {}: {}",
+					playerDir.string(), ec.message()));
+			}
+		}
+
 		return std::make_unique<Player>();
 	}
 }
