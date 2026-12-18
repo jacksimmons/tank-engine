@@ -118,8 +118,6 @@ namespace Tank
 			if (numChannels == 1) mode = GL_RED;
 			else if (numChannels == 3) mode = GL_RGB;
 			else if (numChannels == 4) mode = GL_RGBA;
-			glTexImage2D(GL_TEXTURE_2D, 0, mode, w, h, 0, mode, GL_UNSIGNED_BYTE, data);
-
 			glTexImage2D(
 				GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
 				0, GL_RGB, w, h, 0, mode, GL_UNSIGNED_BYTE, data
