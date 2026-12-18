@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <glad/glad.h>
 #include <glm/gtc/matrix_inverse.hpp>
 #include <Scene/Scene.h>
@@ -14,6 +15,37 @@
 
 namespace Tank
 {
+	void Renderer2D::drawSprites(std::vector<SpriteDraw> &sprites, const SceneCamera &camera)
+	{
+		if (sprites.empty()) return;
+
+		// Sort by view-space depth. The camera looks down -z, so the farthest sprite has the lowest z.
+		// A stable sort keeps sprites at the same depth in the order given, so their order doesn't
+		// change from frame to frame.
+		std::vector<std::pair<float, SpriteDraw>> sorted;
+		sorted.reserve(sprites.size());
+		for (const SpriteDraw &draw : sprites)
+		{
+			const glm::vec4 viewPos = camera.m_view * VectorSpaces::modelToWorld(*draw.transform) * glm::vec4(0, 0, 0, 1);
+			sorted.emplace_back(viewPos.z, draw);
+		}
+		std::stable_sort(sorted.begin(), sorted.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+
+		// Depth test against what has been drawn (e.g. models), but don't write depth: each sprite is
+		// drawn over the sprites behind it, so sprites at the same depth don't z-fight.
+		GLboolean depthMask;
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask);
+		glDepthMask(GL_FALSE);
+
+		for (const auto &[depth, draw] : sorted)
+		{
+			drawSprite(*draw.transform, *draw.sprite, camera);
+		}
+
+		glDepthMask(depthMask);
+	}
+
+
 	void Renderer2D::drawSprite(TransformComponent &transform, const SpriteComponent &sprite, const SceneCamera &camera)
 	{
 		Renderer::beginEditorOutline(sprite);
