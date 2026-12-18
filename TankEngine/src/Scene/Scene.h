@@ -6,6 +6,7 @@
 
 namespace Tank
 {
+	class Entity;
 	class GameEntity;
 	class GlobalLight;
 	class Shader;
