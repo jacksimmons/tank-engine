@@ -7,7 +7,6 @@
 #include <Texture.h>
 #include <Vectors/Vec2.h>
 #include <Transformations/Matrix.h>
-#include <Transformations/Transformation.h>
 #include "IconGizmo.h"
 
 
