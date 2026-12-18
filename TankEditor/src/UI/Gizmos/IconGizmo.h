@@ -27,7 +27,7 @@ namespace Tank::Editor
 		// Icons which use shared textures. These must be member variables, so they are destroyed with SceneView,
 		// and not after ImGui (as would be the case if they were static).
 		Icon m_cameraIcon = { "textures/gizmo/camera.png" };
-		Icon m_lightIcon = { "textures/gizmo/camera.png" };
+		Icon m_lightIcon = { "textures/gizmo/dir_light.png" };
 
 		/// @brief Returns the icon for `entity`, or nullptr if it doesn't have one (or it couldn't be loaded).
 		const Texture *getIconTexture(const GameEntity &entity);
