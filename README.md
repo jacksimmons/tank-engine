@@ -45,6 +45,7 @@ A C++ graphics rendering application using OpenGL and the GUI framework "dear Im
 - [ ] Gizmos for Lights and Cameras to show their positions, with RGBA sprites (WIP)
 - [x] Saving and loading of scenes
 - [x] Projects: create, open, and export (with a standalone player)
+- [x] Cross-platform exports (e.g. the Windows editor exporting a Linux player), from a prebuilt player runtime
 
 # Minimum Requirements
 ## Running (Editor and Player)
@@ -106,6 +107,34 @@ input, then exits with code 0 if they all passed (1 otherwise).
   - The script runs `TankEditor` with `--ui-tests`, `--ui-tests=<filter>` or `--ui-tests-gui`, which can also be passed
   to it directly.
   - They need a display and OpenGL 4.3, so cannot be run by CI.
+
+# Exporting
+File > Export Project exports the open project as a standalone game: the player (`TankPlayer`), the engine and the
+libraries it bundles, the project's `assets` and the engine's `core-assets`. The player can be run from anywhere, as
+it finds its files beside itself. The target folder must be empty (or not exist yet). If anything is missing or fails
+to copy, the export fails with an error in the Console, and leaves nothing in the target folder.
+
+Choose the platform to export for in the Export Project menu (it defaults to the editor's own platform):
+
+| Platform | Player | Files beside it |
+| --- | --- | --- |
+| Windows x64 (`win-x64`) | `TankPlayer.exe` | `TankEngine.dll`, `assimp-vc143-mt.dll`, `nethost.dll`, `TankCSharpBindings.dll` (and its `.runtimeconfig.json`) |
+| Linux x64 (`linux-x64`) | `TankPlayer` | `libTankEngine.so`, `TankCSharpBindings.dll` (and its `.runtimeconfig.json`) |
+
+- **The editor's own platform** exports the player and engine that were built with the editor (build `TankPlayer`
+in the same configuration first).
+- **Other platforms** export from a prebuilt *player runtime*: a folder named `runtimes/<platform>` (e.g.
+`runtimes/linux-x64`) beside the `TankEditor` executable (e.g. `Builds/bin/TankEditor/debug/runtimes/linux-x64`).
+It holds the player and engine, built on that platform. To create one, build `TankPlayer` on that platform, run
+`python3 package_runtime.py` (`py` on Windows; add `--config release` for the Release build), and copy the folder it
+creates (`Builds/runtimes/<platform>`) into the editor's `runtimes` folder. (Or copy the contents of
+`Builds/bin/TankEngine/<config>`, then `Builds/bin/TankPlayer/<config>`, into it.) The Export Project menu shows
+whether the selected platform's runtime is complete, and a failed export lists the files it's missing.
+- The Linux player is made executable when it's exported (from either OS). Archives made on Windows (e.g. zip files)
+can lose this permission; if so, run `chmod +x TankPlayer` after extracting.
+- Players need some libraries which aren't exported, as they're installed system-wide: GLFW and Assimp on Linux
+(`libglfw3` and `libassimp5`, from `apt-packages.txt`), and the Visual C++ runtime on Windows. Projects with C# scripts
+also need the .NET 10 runtime.
 
 # Scripting
 - Scripts can be written in Lua or C#.
