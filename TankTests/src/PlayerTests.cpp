@@ -160,6 +160,40 @@ TEST_SUITE("Player")
 	}
 
 
+	TEST_CASE("An exported player runs the demo project's Lua script without errors")
+	{
+		const fs::path &dir = exportedDemoProject();
+
+		ProcessResult result = runProcess(dir / PLAYER_FILE, "--frames=10", dir);
+		INFO("Player output:\n", result.output);
+		CHECK(result.exitCode == 0);
+		CHECK_FALSE(result.output.contains("Lua >"));
+	}
+
+
+	// Regression test for scripts not updating in the player.
+	TEST_CASE("An exported player starts and updates Lua scripts, every frame")
+	{
+		// Copy the export, replacing the demo's Lua script with one which logs its progress.
+		const fs::path dir = emptyTempDir("TankTests-PlayerLua");
+		fs::copy(exportedDemoProject(), dir, fs::copy_options::recursive);
+		std::ofstream(dir / "assets" / "scripts" / "player.lua", std::ios::trunc) << R"lua(
+			local updates = 0
+			function Start() Log.info("Player script started for " .. entity.name) end
+			function Update()
+				updates = updates + 1
+				if updates == 10 then Log.info("Player script updated 10 times") end
+			end
+		)lua";
+
+		ProcessResult result = runProcess(dir / PLAYER_FILE, "--frames=10", dir);
+		INFO("Player output:\n", result.output);
+		CHECK(result.exitCode == 0);
+		CHECK(result.output.contains("Player script started for "));
+		CHECK(result.output.contains("Player script updated 10 times"));
+	}
+
+
 	TEST_CASE("An exported player fails if its scene is missing")
 	{
 		// Copy the export, without the scene

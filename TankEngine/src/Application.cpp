@@ -200,16 +200,13 @@ namespace Tank
 
 	void Application::run()
 	{
-		auto frameStart = std::clock();
-		auto frameEnd = std::clock();
-		float lastFrameDelta = 0;
-
 		start();
 
 		// =-=-=-= MAINLOOP =-=-=-=
 		while (!glfwWindowShouldClose(m_window))
 		{
-			frameStart = std::clock();
+			// Measure the time since the previous frame started.
+			Time::beginFrame();
 
 			glfwPollEvents();
 
@@ -224,9 +221,6 @@ namespace Tank
 
 			// Double buffering
 			glfwSwapBuffers(m_window);
-
-			frameEnd = std::clock();
-			Time::setFrameDelta(frameStart, frameEnd);
 		}
 	}
 }

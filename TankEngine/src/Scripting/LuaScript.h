@@ -5,21 +5,38 @@
 namespace Tank
 {
 	/// <summary>
-	/// A script written in Lua. Binds to a lua script file, which can in turn access some
-	/// properties of the script, such as its entity.
+	/// A script written in Lua, which can define global functions for the engine to call:
+	/// `Start` (when it starts), `Update` (every frame) and `OnDestroy` (when it stops).
+	/// It can use the engine's Lua API (see UserTypes); e.g. its entity is the `entity` global.
 	/// </summary>
 	class TANK_API LuaScript final : public Script
 	{
 		friend class Script;
 	private:
-		std::string m_scriptLines;
-		sol::state m_state;
-		LuaScript(GameEntity *entity, const Res &scriptPath, std::string scriptLines)
-			: Script(entity, scriptPath), m_scriptLines(scriptLines) {}
+		/// <summary>
+		/// The script's Lua state, which exists while the script is running (in Play mode).
+		/// </summary>
+		std::unique_ptr<sol::state> m_state;
+		/// <summary>
+		/// Whether loading or running the script failed.
+		/// It isn't retried until Play mode restarts.
+		/// </summary>
+		bool m_failed = false;
+
+		LuaScript(GameEntity *entity, const Res &path) : Script(entity, path) {}
+
+		/// @brief Loads the latest version of the script's file into a new Lua state, runs it, then runs its `Start`.
+		void createState();
+		/// @brief Runs the script's `OnDestroy`, then destroys its Lua state.
+		void destroyState();
+		/// @brief Calls the script's global function `name`, if it has one.
+		/// Returns false (having logged the error) if it raised an error.
+		bool call(const char *name);
 	public:
-		void initSol();
+		virtual ~LuaScript() override;
+
+		virtual void start() override;
 		virtual void update() override;
-		void pushProperties();
-		void pullProperties();
+		virtual void destroy() override;
 	};
 }
