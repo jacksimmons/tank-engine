@@ -16,20 +16,6 @@
 
 namespace Tank::Editor
 {
-	/// @brief Shows or hides the "Gizmo" sprites which the editor adds to cameras and lights, under `entity`.
-	static void setLightAndCameraGizmosVisible(GameEntity *entity, bool visible)
-	{
-		const bool isGizmoOwner = entity->hasComponent<CameraComponent>()
-			|| entity->hasComponent<PointLightComponent>()
-			|| entity->hasComponent<DirectionalLightComponent>();
-
-		for (GameEntity *child : entity->children())
-		{
-			if (isGizmoOwner && child->name() == "Gizmo") child->setVisible(visible);
-			setLightAndCameraGizmosVisible(child, visible);
-		}
-	}
-
 	const WindowOpts WINDOW_OPTS = {
 		ImGuiWindowFlags_None,
 		false,
@@ -103,8 +89,6 @@ namespace Tank::Editor
 			{
 				// Save the scene before its scripts start, so Stop can put it back as it was.
 				m_editor.savePlayModeSnapshot();
-				// Hide camera and light gizmos when entering Play Mode (once, as this runs every frame)
-				setLightAndCameraGizmosVisible(activeScene->root(), false);
 			}
 			m_isInPlayMode = true;
 
@@ -121,8 +105,6 @@ namespace Tank::Editor
 				Scene *activeScene = Scene::s_activeScene;
 				//activeScene->activeCamera->setFreeLook(true);
 				activeScene->shutdown();
-				// Show the camera and light gizmos again, now that editing is back
-				setLightAndCameraGizmosVisible(activeScene->root(), true);
 				if (GameEntity *parent = transform().getParent()) parent->stop();
 
 				// Restore editor state to before Play Mode began.
@@ -176,7 +158,10 @@ namespace Tank::Editor
 			return;
 		}
 
-		m_translateGizmo.draw(*selected, scene->activeCamera->camera, imageMin, imageSize, input);
+		const SceneCamera &camera = scene->activeCamera->camera;
+		// Gizmos are hidden in Play Mode, so the scene looks as it will in-game.
+		if (!m_isInPlayMode) m_iconGizmo.draw(*selected, camera, imageMin, imageSize);
+		m_translateGizmo.draw(*selected, camera, imageMin, imageSize, input);
 	}
 
 	void SceneView::update()

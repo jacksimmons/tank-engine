@@ -5,7 +5,7 @@
 #include <Scene/SceneCamera.h>
 #include <Components/Sprite.h>
 #include <Components/Light.h>
-#include <Transformations/MatrixTransformations.h>
+#include <Transformations/Matrix.h>
 #include <Texture.h>
 #include <Shader.h>
 #include <Mesh.h>

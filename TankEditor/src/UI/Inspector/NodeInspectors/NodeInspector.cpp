@@ -10,7 +10,7 @@
 #include <UI/Inspector/Schema/SchemaPrimitive.h>
 #include <UI/Inspector/Schema/SchemaGlm.h>
 #include <UI/Assets.h>
-#include <Transformations/MatrixTransformations.h>
+#include <Transformations/Matrix.h>
 #include "NodeInspector.h"
 
 
