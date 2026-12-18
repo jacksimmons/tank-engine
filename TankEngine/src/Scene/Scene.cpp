@@ -58,7 +58,11 @@ namespace Tank
 
 	void Scene::startup()
 	{
-		if (m_root) m_root->start();
+		if (!m_root) return;
+
+		// Measure Play time from the frame in which Play mode starts (startup is called every frame in Play mode).
+		if (!m_root->m_started) Time::startPlay();
+		m_root->start();
 	}
 
 

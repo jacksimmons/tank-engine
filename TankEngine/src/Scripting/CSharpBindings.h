@@ -52,6 +52,12 @@ namespace Tank::CSharpBindings
 		// KeyInput (of an entity)
 		/// @brief Gets a key's KeyState. Fails (returns 0) if the entity has no KeyInput.
 		std::int32_t (*keyInputGetKeyState)(EntityRef entity, std::int32_t key, std::int32_t *outState);
+
+		// Time
+		/// @brief The time between the starts of the previous frame and this one, in seconds.
+		float (*timeGetDelta)();
+		/// @brief The time from the start of the first frame of Play mode to the start of this frame, in seconds.
+		float (*timeGetSincePlayStarted)();
 	};
 
 	/// @brief Returns collection of all the engine's functions for C#.

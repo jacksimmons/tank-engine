@@ -13,6 +13,7 @@
 #include <Events/EventManager.h>
 #include <Events/EditorEventID.h>
 #include <Scripting/Script.h>
+#include <Scripting/LuaCodegen.h>
 #include <Project/Project.h>
 #include <Project/Export.h>
 #include "Editor.h"
@@ -106,6 +107,9 @@ namespace Tank::Editor
 
 		// Update cwd to project path
 		fs::current_path(path);
+
+		// (Re)generate the Lua API docs in the project, so they match this version of the engine.
+		LuaCodegen::writeDocs(path / LuaCodegen::DOCS_DIR);
 
 		// Load the scene
 		Res scenePath = m_project->getSceneRes();

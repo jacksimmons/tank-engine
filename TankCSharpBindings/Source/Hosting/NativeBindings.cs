@@ -51,6 +51,10 @@ namespace Tank.Hosting
 
         // KeyInput
         public delegate* unmanaged<ulong, int, int*, int> KeyInputGetKeyState;
+
+        // Time
+        public delegate* unmanaged<float> TimeGetDelta;
+        public delegate* unmanaged<float> TimeGetSincePlayStarted;
     }
 
 
@@ -287,6 +291,22 @@ namespace Tank.Hosting
                     : new DestroyedReferenceException(entity);
             }
             return (KeyState)state;
+        }
+
+
+        // =======================
+        //		Time
+        // =======================
+        public static float TimeGetDelta()
+        {
+            CheckThread();
+            return s_functions.TimeGetDelta();
+        }
+
+        public static float TimeGetSincePlayStarted()
+        {
+            CheckThread();
+            return s_functions.TimeGetSincePlayStarted();
         }
     }
 }

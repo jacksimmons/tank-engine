@@ -2,6 +2,7 @@
 #include <KeyInput.h>
 #include <Scene/GameEntity.h>
 #include <Components/Transform.h>
+#include <Static/Time.h>
 #include "CSharpBindings.h"
 
 
@@ -205,6 +206,13 @@ namespace Tank::CSharpBindings
 			*outState = static_cast<std::int32_t>(e->keyInput()->getKeyState(key));
 			return 1;
 		}
+
+
+		// =======================
+		//		Time
+		// =======================
+		float timeGetDelta() { return Time::getFrameDelta(); }
+		float timeGetSincePlayStarted() { return Time::getTimeSincePlayStarted(); }
 	}
 
 
@@ -236,6 +244,9 @@ namespace Tank::CSharpBindings
 			.transformGetChildNamed = &transformGetChildNamed,
 
 			.keyInputGetKeyState = &keyInputGetKeyState,
+
+			.timeGetDelta = &timeGetDelta,
+			.timeGetSincePlayStarted = &timeGetSincePlayStarted,
 		};
 		return functions;
 	}

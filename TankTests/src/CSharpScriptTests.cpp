@@ -10,6 +10,8 @@
 #include <Scene/GameEntity.h>
 #include <Scripting/Script.h>
 #include <Scripting/CSharpScript.h>
+#include <Static/Time.h>
+#include <thread>
 
 
 // Requires .NET SDK 10
@@ -640,5 +642,20 @@ TEST_SUITE("CSharpScript")
 		// Restarting creates a new object, which updates as normal.
 		play(1);
 		CHECK(countLogged("DestroyThrower updated") == 2);
+	}
+
+	TEST_CASE_FIXTURE(CSharpFixture, "A C# script can get the frame's delta time, and the time since Play mode started")
+	{
+		addScript("scripts/Timer.cs");
+
+		Time::beginFrame();
+		play(1);
+		CHECK(countLogged(std::format("Timer: {:.3f}, 0.000", Time::getFrameDelta())) == 1);
+
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+		Time::beginFrame();
+		play(1);
+		CHECK(Time::getFrameDelta() >= 0.05f);
+		CHECK(countLogged(std::format("Timer: {:.3f}, {:.3f}", Time::getFrameDelta(), Time::getTimeSincePlayStarted())) == 1);
 	}
 }

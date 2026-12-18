@@ -4,6 +4,7 @@
 #include <imgui_test_engine/imgui_te_context.h>
 #include <Editor.h>
 #include <Project/Export.h>
+#include <Scripting/LuaCodegen.h>
 #include "UITestUtils.h"
 #include "Tests.h"
 
@@ -50,6 +51,10 @@ namespace Tank::Editor::UITests
 			IM_CHECK(editor.getProjRoot() != nullptr);
 			std::error_code ec;
 			IM_CHECK(fs::equivalent(fs::current_path(), project, ec));
+
+			// The Lua API's docs are generated into the project.
+			IM_CHECK(fs::is_regular_file(project / LuaCodegen::DOCS_DIR / "Vec3.lua"));
+			IM_CHECK(fs::is_regular_file(project / LuaCodegen::DOCS_DIR / "Time.lua"));
 
 			// Check all windows are shown
 			for (const char *name : PROJECT_WINDOWS)
