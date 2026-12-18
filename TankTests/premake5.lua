@@ -1,4 +1,5 @@
 require("premake.outdir")
+require("premake.command")
 
 
 local wks = "%{wks.location}/"
@@ -17,7 +18,11 @@ project "TankTests"
 		"FMT_UNICODE=0",
 		"GLAD_GLAPI_EXPORT",
 		"TANK_TESTS_SCRIPTSDIR=\"" .. _SCRIPT_DIR .. "/scripts\"", -- C# scripts used by the tests
+		"TANK_TESTS_DEMOPROJECTDIR=\"" .. _MAIN_SCRIPT_DIR .. "/demo-project\"", -- Project exported by the Player tests
 	}
+
+	-- The Player tests export a project, which needs the built player.
+	dependson { "TankPlayer" }
 
 	files {
 		"src/**.h",
@@ -46,6 +51,9 @@ project "TankTests"
 	links {
 		"TankEngine"
 	}
+
+	-- Exports copy the engine's core assets from beside the executable (as the editor does).
+	PostCopyDirContents(wks .. "core-assets", testsBin .. "/core-assets")
 
 	-- PCH
 	pchheader "tepch.h"

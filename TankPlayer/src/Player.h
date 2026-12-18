@@ -12,8 +12,11 @@ namespace Tank
 	{
 	private:
 		std::unique_ptr<Scene> m_scene;
+		/// @brief If set, the player quits after running this many frames (see `--frames`).
+		std::optional<unsigned> m_frameLimit;
+		unsigned m_framesRun = 0;
 	public:
-		Player();
+		Player(std::optional<unsigned> frameLimit = std::nullopt);
 		~Player();
 	protected:
 		virtual void step() override;

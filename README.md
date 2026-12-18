@@ -90,6 +90,12 @@ above command with `remove`, or `purge`.
 
 # Testing
 - **Unit tests:** build and run `TankTests`.
+  - The Player tests (`TankTests/src/PlayerTests.cpp`) export the demo project, then run the exported player. Running
+  the player needs a display and OpenGL 4.3. CI provides these with Mesa's software renderer (and Xvfb on Linux);
+  locally, `xvfb-run -a ./Builds/bin/TankTests/debug/TankTests` does the same on Linux.
+  - `TankTests -ts=Player` runs only the Player tests, and `TankTests -tse=Player` skips them.
+  - `TankPlayer --frames=N` quits after N frames. The player exits with code 0 on success, 1 if it can't load its
+  scene, and 2 if its arguments are invalid.
 - **UI tests:** build `TankEditor`, then run `py run_ui_tests.py` (`python3` on Linux) from the repository root.
 It runs the automated UI tests (in `TankEditor/src/UITests`), which drive the editor with simulated mouse and keyboard
 input, then exits with code 0 if they all passed (1 otherwise).

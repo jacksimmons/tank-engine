@@ -33,6 +33,11 @@ jobs:
       - name: Build Unit Tests
         run: msbuild TankEngine.sln /t:TankTests /p:Configuration=Debug /p:Platform=x64
 
+      # The Player tests run the player, which needs OpenGL 4.3. The runners have no GPU, so install
+      # Mesa's software renderer (llvmpipe) as the system's OpenGL driver.
+      - name: Setup OpenGL (Mesa)
+        uses: ssciwr/setup-mesa-dist-win@v3
+
       - name: Run Unit Tests
         run: ./Builds/bin/TankTests/debug/TankTests.exe
 
@@ -68,6 +73,11 @@ jobs:
         run: |
           python3 build.py gmake TankTests
 
+      # The Player tests run the player, which opens a window with OpenGL 4.3. The runners have no
+      # display or GPU, so run the tests in a virtual X server (Xvfb), rendered by Mesa's llvmpipe.
+      - name: Setup OpenGL (Xvfb and Mesa)
+        run: sudo apt-get -y install xvfb libgl1-mesa-dri
+
       - name: Run Unit Tests
         run: |
-          ./Builds/bin/TankTests/debug/TankTests
+          xvfb-run -a ./Builds/bin/TankTests/debug/TankTests
