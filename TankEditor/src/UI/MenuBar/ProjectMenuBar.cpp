@@ -92,21 +92,28 @@ namespace Tank::Editor
 			Scene::saveScene(Scene::s_activeScene, scenePath);
 		}
 
-		if (ImGui::MenuItem("Export Project"))
+		if (ImGui::BeginMenu("Export Project"))
 		{
-			fs::path exportPath = FileDialog::open(FileDialog::Kind::OpenDirectory);
-			if (exportPath == "") return;
+			const bool exporting = drawExport();
+			ImGui::EndMenu();
 
-			TE_INFO(std::format("Export > {}", exportPath.string()));
+			if (exporting)
+			{
+				fs::path exportPath = FileDialog::open(FileDialog::Kind::OpenDirectory);
+				if (exportPath == "") return;
 
-			// Force save of current scene
-			Scene::saveScene(Scene::s_activeScene, m_editor.getProject().getSceneRes().resolvePath());
+				TE_INFO(std::format("Export > {}", exportPath.string()));
 
-			// Export
-			Export::project(
-				m_editor.getProject(),
-				exportPath
-			);
+				// Force save of current scene
+				Scene::saveScene(Scene::s_activeScene, m_editor.getProject().getSceneRes().resolvePath());
+
+				// Export
+				Export::project(
+					m_editor.getProject(),
+					exportPath,
+					m_exportPlatform
+				);
+			}
 		}
 
 		// If we did anything that would corrupt the inspector's inspected node, reset the inspector.
@@ -117,6 +124,49 @@ namespace Tank::Editor
 
 			inspector->m_selectedEntity = nullptr;
 		}
+	}
+
+
+	bool ProjectMenuBar_::drawExport()
+	{
+		auto platformLabel = [](Export::Platform platform)
+		{
+			std::string label { Export::platformName(platform) };
+			if (platform == Export::hostPlatform()) label += " (this platform)";
+			return label;
+		};
+
+		ImGui::SetNextItemWidth(ImGui::CalcTextSize("Windows x64 (this platform)").x + ImGui::GetFrameHeight() * 2);
+		if (ImGui::BeginCombo("Platform", platformLabel(m_exportPlatform).c_str()))
+		{
+			for (Export::Platform platform : Export::PLATFORMS)
+			{
+				const bool selected = platform == m_exportPlatform;
+				if (ImGui::Selectable(platformLabel(platform).c_str(), selected)) m_exportPlatform = platform;
+				if (selected) ImGui::SetItemDefaultFocus();
+			}
+			ImGui::EndCombo();
+		}
+
+		// Other platforms export a player runtime, built on that platform. Warn if it's missing anything.
+		if (m_exportPlatform != Export::hostPlatform())
+		{
+			const fs::path runtime = Export::runtimeDir(m_exportPlatform);
+			const std::vector<std::string> missing = Export::missingRuntimeFiles(m_exportPlatform, std::span(&runtime, 1));
+			if (missing.empty())
+			{
+				ImGui::TextDisabled("Player runtime: %s", runtime.string().c_str());
+			}
+			else
+			{
+				ImGui::TextColored(Colour::ERR, "Player runtime incomplete: %s", runtime.string().c_str());
+				ImGui::SetItemTooltip("Missing %zu file(s), e.g. %s. Run package_runtime.py on %s to create it.",
+					missing.size(), missing.front().c_str(), std::string(Export::platformName(m_exportPlatform)).c_str());
+			}
+		}
+
+		ImGui::Separator();
+		return ImGui::MenuItem("Export...");
 	}
 
 
