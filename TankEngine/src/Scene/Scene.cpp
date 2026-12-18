@@ -175,11 +175,14 @@ namespace Tank
 			// with the loop below.
 			// Hidden entities are excluded from the view, so that they aren't drawn.
 			auto view = m_registry.view<TransformComponent, SpriteComponent>(entt::exclude<HiddenComponent>);
+			std::vector<Renderer2D::SpriteDraw> sprites;
 			for (auto e : view)
 			{
 				auto [transform, sprite] = view.get<TransformComponent, SpriteComponent>(e);
-				Renderer2D::drawSprite(transform, sprite, activeCamera->camera);
+				sprites.push_back({ &transform, &sprite });
 			}
+			// Sorted back-to-front, so overlapping sprites blend correctly and don't z-fight.
+			Renderer2D::drawSprites(sprites, activeCamera->camera);
 		}
 	}
 
