@@ -20,7 +20,7 @@ namespace Tank
 		// Components
 		json &componentData = outData["components"];
 		
-		TE_CORE_ASSERT(entity.hasComponent<TransformComponent>(), "Serialise error: Missing essential Transform component");
+		TE_CORE_ASSERT(entity.hasComponent<TransformComponent>()); // Serialise error: Missing essential Transform component
 		{
 			auto &transform = entity.getComponent<TransformComponent>();
 			json &transformData = componentData["Transform"];
@@ -133,10 +133,10 @@ namespace Tank
 		outEntity.setVisible(data["visible"]);
 
 		// Components
-		TE_CORE_ASSERT(data.contains("components"), "Deserialise error: No component data");
+		TE_CORE_ASSERT(data.contains("components")); // Deserialise error: No component data
 		const json &componentData = data["components"];
 
-		TE_CORE_ASSERT(componentData.contains("Transform"), "Deserialise error: Missing essential Transform component");
+		TE_CORE_ASSERT(componentData.contains("Transform")); // Deserialise error: Missing essential Transform component
 		{
 			json transformData = componentData["Transform"];
 			

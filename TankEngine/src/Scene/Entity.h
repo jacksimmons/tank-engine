@@ -72,21 +72,21 @@ namespace Tank
 		template <typename T, typename... ComponentArgs>
 		T &addComponent(ComponentArgs&&... args)
 		{
-			TE_CORE_ASSERT(!hasComponent<T>(), "Entity already has this component!");
+			TE_CORE_ASSERT(!hasComponent<T>()); // Entity already has this component!
 			return m_ecs->m_registry.emplace<T>(m_handle, std::forward<ComponentArgs>(args)...);
 		}
 
 		template <typename T>
 		T &getComponent() const
 		{
-			TE_CORE_ASSERT(hasComponent<T>(), "Entity doesn't have this component!");
+			TE_CORE_ASSERT(hasComponent<T>()); // Entity doesn't have this component!
 			return m_ecs->m_registry.get<T>(m_handle);
 		}
 
 		template <typename T>
 		void removeComponent()
 		{
-			TE_CORE_ASSERT(hasComponent<T>(), "Entity doesn't have this component!");
+			TE_CORE_ASSERT(hasComponent<T>()); // Entity doesn't have this component!
 			m_ecs->m_registry.remove<T>(m_handle);
 		}
 
