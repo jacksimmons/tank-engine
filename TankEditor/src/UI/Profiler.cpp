@@ -5,6 +5,7 @@
 #include <Scene/Scene.h>
 #include <Scene/GameEntity.h>
 #include <Texture.h>
+#include <Static/ProcessMemory.h>
 #include <Utils/Flip.h>
 #include "Profiler.h"
 #include "Static/Time.h"
@@ -13,9 +14,9 @@
 
 namespace Tank
 {
-	/// Adds the meshes held by component T (if the node has one) to the memory map.
+	/// Adds the CPU-side (rather than GPU-side) copies of the meshes held by component T (if the node has one) to the memory map.
 	template <class T>
-	static void addMeshMem(std::unordered_map<std::string, int> &memMap, GameEntity *node, const std::string &keyPrefix)
+	static void addMeshMem(std::unordered_map<std::string, std::size_t> &memMap, GameEntity *node, const std::string &keyPrefix)
 	{
 		if (!node->hasComponent<T>()) return;
 
@@ -29,7 +30,7 @@ namespace Tank
 	}
 
 
-	static void addNodeMem(std::unordered_map<std::string, int> &memMap, GameEntity *node, const std::string &keyPrefix = "")
+	static void addNodeMem(std::unordered_map<std::string, std::size_t> &memMap, GameEntity *node, const std::string &keyPrefix = "")
 	{
 		memMap[keyPrefix + "Node"] += sizeof(*node);
 		memMap[keyPrefix + "Node"] += sizeof(TransformComponent);
@@ -59,12 +60,26 @@ namespace Tank::Editor
 	{
 		ImGui::TextColored(Colour::TITLE, "Frame Delta");
 		{
-			ImGui::Text(std::format("{} (FPS: {})", Time::getFrameDelta(), 1 / Time::getFrameDelta()).c_str());
+			ImGui::TextUnformatted(std::format("{} (FPS: {})", Time::getFrameDelta(), 1 / Time::getFrameDelta()).c_str());
 		}
 
-		ImGui::TextColored(Colour::TITLE, "Memory");
+		ImGui::TextColored(Colour::TITLE, "Process Memory");
 		{
-			std::unordered_map<std::string, int> memoryMap;
+			// Measured by the OS, so includes everything: the engine, editor, scripts, drivers, libraries...
+			if (const auto usage = ProcessMemory::get())
+			{
+				ImGui::TextUnformatted(std::format("{}: {}", ProcessMemory::RESIDENT_NAME, ProcessMemory::formatBytes(usage->residentBytes)).c_str());
+				ImGui::TextUnformatted(std::format("Peak {}: {}", ProcessMemory::RESIDENT_NAME, ProcessMemory::formatBytes(usage->peakResidentBytes)).c_str());
+			}
+			else
+			{
+				ImGui::Text("Unavailable");
+			}
+		}
+
+		ImGui::TextColored(Colour::TITLE, "Estimated Data Sizes");
+		{
+			std::unordered_map<std::string, std::size_t> memoryMap;
 
 			// Count memory usage of editor-only nodes: the children of this window's parent.
 			GameEntity *editor = transform().getParent();
@@ -76,12 +91,11 @@ namespace Tank::Editor
 				}
 			}
 
-			// Count memory usage of textures
+			// Count memory usage of loaded (model) textures: the objects, and their texels on the GPU.
 			for (const auto &texture : Texture::getLoadedTextures())
 			{
-				auto tex = texture.get();
-				memoryMap["Texture"] += sizeof(tex);
-				memoryMap["Texture"] += tex->width() * tex->height() * tex->numChannels() * tex->depth();
+				memoryMap["Texture"] += sizeof(Texture);
+				memoryMap["Texture"] += texture->estimateGpuBytes();
 			}
 
 			// Count memory usage of the active scene's entity tree.
@@ -98,10 +112,11 @@ namespace Tank::Editor
 				countNode(Scene::s_activeScene->root());
 			}
 
+			// Largest first
 			auto flipped = Utils::flipMap(memoryMap);
-			for (auto it = flipped.begin(); it != flipped.end(); ++it)
+			for (auto it = flipped.rbegin(); it != flipped.rend(); ++it)
 			{
-				ImGui::Text(std::format("{}: {} KB", it->second, it->first / 1000.0f).c_str());
+				ImGui::TextUnformatted(std::format("{}: {}", it->second, ProcessMemory::formatBytes(it->first)).c_str());
 			}
 		}
 	}
