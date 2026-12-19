@@ -25,3 +25,6 @@
 [submodule "include/imgui_test_engine"]
 	path = include/imgui_test_engine
 	url = https://github.com/ocornut/imgui_test_engine
+[submodule "include/imgui"]
+	path = include/imgui
+	url = https://github.com/ocornut/imgui
