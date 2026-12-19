@@ -24,14 +24,17 @@ A C++ graphics rendering application using OpenGL and the GUI framework "dear Im
 - [ ] Planetary gravity physics (broken since the ECS refactor: velocities are calculated, but never applied)
 ## Engine: Lua Scripting
 - [x] Basic interop Lua <-> C++
+- [x] `Start`, `Update` and `OnDestroy`, and logging to the Console
 - [x] Entity bindings (name, transform, key input)
-- [ ] Camera bindings (broken: `Scene.current.active_camera` is an unbound type)
+- [x] Camera bindings (`Scene.current.active_camera:set_pos`)
 - [x] KeyInput bindings (W, A, S, D only)
-- [ ] Type hints / documentation (WIP)
+- [x] Time bindings (frame delta time, time since Play started)
+- [x] Type hints / documentation, generated from the bindings
 ## Engine: C# Scripting
 - [x] .NET 10 (CoreCLR) hosting, started when the first C# script is created
 - [x] Scripts built and loaded when Play starts
-- [x] `Update`, and logging to the Console
+- [x] `Start`, `Update`, `OnDestroy`, and logging to the Console
+- [x] Time (`Time.DeltaTime`, `Time.SincePlayStarted`)
 - [x] Entity bindings (name, enabled, visible, transform, hierarchy, key input, destroy)
 - [ ] Exported games prebuild scripts
 ## Editor: UI
@@ -45,6 +48,7 @@ A C++ graphics rendering application using OpenGL and the GUI framework "dear Im
 - [ ] Gizmos for Lights and Cameras to show their positions, with RGBA sprites (WIP)
 - [x] Saving and loading of scenes
 - [x] Projects: create, open, and export (with a standalone player)
+- [x] Cross-platform exports (e.g. the Windows editor exporting a Linux player), from a prebuilt player runtime
 
 # Minimum Requirements
 ## Running (Editor and Player)
@@ -107,13 +111,51 @@ input, then exits with code 0 if they all passed (1 otherwise).
   to it directly.
   - They need a display and OpenGL 4.3, so cannot be run by CI.
 
+# Exporting
+File > Export Project exports the open project as a standalone game: the player (`TankPlayer`), the engine and the
+libraries it bundles, the project's `assets` and the engine's `core-assets`. The player can be run from anywhere, as
+it finds its files beside itself. The target folder must be empty (or not exist yet). If anything is missing or fails
+to copy, the export fails with an error in the Console, and leaves nothing in the target folder.
+
+Choose the platform to export for in the Export Project menu (it defaults to the editor's own platform):
+
+| Platform | Player | Files beside it |
+| --- | --- | --- |
+| Windows x64 (`win-x64`) | `TankPlayer.exe` | `TankEngine.dll`, `assimp-vc143-mt.dll`, `nethost.dll`, `TankCSharpBindings.dll` (and its `.runtimeconfig.json`) |
+| Linux x64 (`linux-x64`) | `TankPlayer` | `libTankEngine.so`, `TankCSharpBindings.dll` (and its `.runtimeconfig.json`) |
+
+- **The editor's own platform** exports the player and engine that were built with the editor (build `TankPlayer`
+in the same configuration first).
+- **Other platforms** export from a prebuilt *player runtime*: a folder named `runtimes/<platform>` (e.g.
+`runtimes/linux-x64`) beside the `TankEditor` executable (e.g. `Builds/bin/TankEditor/debug/runtimes/linux-x64`).
+It holds the player and engine, built on that platform. To create one, build `TankPlayer` on that platform, run
+`python3 package_runtime.py` (`py` on Windows; add `--config release` for the Release build), and copy the folder it
+creates (`Builds/runtimes/<platform>`) into the editor's `runtimes` folder. (Or copy the contents of
+`Builds/bin/TankEngine/<config>`, then `Builds/bin/TankPlayer/<config>`, into it.) The Export Project menu shows
+whether the selected platform's runtime is complete, and a failed export lists the files it's missing.
+- The Linux player is made executable when it's exported (from either OS). Archives made on Windows (e.g. zip files)
+can lose this permission; if so, run `chmod +x TankPlayer` after extracting.
+- Players need some libraries which aren't exported, as they're installed system-wide: GLFW and Assimp on Linux
+(`libglfw3` and `libassimp5`, from `apt-packages.txt`), and the Visual C++ runtime on Windows. Projects with C# scripts
+also need the .NET 10 runtime.
+
 # Scripting
 - Scripts can be written in Lua or C#.
 - To attach one to an entity, enter its path in the Inspector's "Add Script" box, relative to the project's `assets` folder (e.g. `scripts/player.lua`).
 - Scripts only run in Play Mode.
 
 ## Lua
-- Auto-generated documentation for [LuaLS](https://github.com/LuaLS/lua-language-server) is created under TankLuaDocs at engine runtime.
+- A script can define global functions, which the engine calls:
+  - `Start`, when the script starts (when Play Mode starts, or when its entity is first enabled or added in Play Mode).
+  - `Update`, which is run every frame.
+  - `OnDestroy`, when the script stops (when Play Mode stops, or its entity is destroyed).
+- The engine loads the latest version of each script when Play Mode starts.
+- The script's entity is the global `entity`. Other bindings include `Vec3`, `KeyCode`/`KeyState`, `Scene.current`,
+  `Time.delta`, `Time.since_play_started`, and `Log.trace`, `Log.info`, `Log.warn`, `Log.error`.
+- Lua's `math`, `string`, `table`, `coroutine` and `utf8` libraries are available.
+- Errors are shown in the Console. A script that raises an error is stopped until Play restarts.
+- Documentation for [LuaLS](https://github.com/LuaLS/lua-language-server) is generated from the bindings, into the
+  project's `TankLuaDocs` folder, whenever the project is opened in the editor.
 - You need to use LuaLS to benefit from these type hints.
 
 ## C#
@@ -125,6 +167,7 @@ input, then exits with code 0 if they all passed (1 otherwise).
   - `Update`, which is run every frame.
   - `OnDestroy`, which is run in the same frame as script destruction (right before).
   - `Log.Trace`, `Log.Info`, `Log.Warn`, `Log.Error`, which sends logs to the console, via the engine logger.
+  - `Time.DeltaTime` (the time since the previous frame) and `Time.SincePlayStarted`, in seconds.
   - `Entity`, the `GameEntity` the script is attached to (also usable in its constructor), with its `Name`, `Enabled`,
   `Visible`, `Transform` (`Translation`, `Rotation`, `Scale`, `Parent`, `GetChild`), `Children`, `KeyInput` and `Destroy()`.
 - Using an entity after it's been destroyed, or from another thread (e.g. after an `await`), throws an exception.
