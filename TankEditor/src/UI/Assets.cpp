@@ -79,7 +79,7 @@ namespace Tank::Editor
 		ImGui::RenderTextEllipsis(
 			drawList,
 			ImVec2(hintX, hintY), ImVec2(innerMaxX, hintY + hintSize.y),
-			innerMaxX, innerMaxX,
+			innerMaxX,
 			hint, nullptr, &hintSize
 		);
 		ImGui::PopStyleColor();
